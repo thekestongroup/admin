@@ -134,7 +134,7 @@ const summary = computed(() => [
 <template>
   <!-- A card in the middle of the page, both ways. -->
   <div class="flex min-h-dvh flex-col items-center justify-center gap-6 bg-background p-4 sm:p-6">
-    <div class="flex items-center gap-2 text-primary">
+    <div class="flex items-center gap-2 text-primary-fg">
       <span class="flex size-8 items-center justify-center rounded bg-primary text-xs font-bold text-white" aria-hidden="true">K</span>
       <span class="text-lg font-bold">{{ t('createOrg.keston') }}</span>
     </div>
@@ -146,7 +146,7 @@ const summary = computed(() => [
           <template v-if="step === 0">
             <div class="flex flex-col gap-1">
               <h1 tabindex="-1" class="text-xl font-bold outline-none">{{ t('createOrg.name.title') }}</h1>
-              <p class="text-sm text-black/65">{{ t('createOrg.name.description') }}</p>
+              <p class="text-sm text-ink/65">{{ t('createOrg.name.description') }}</p>
             </div>
             <Input v-model="form.name" :label="t('createOrg.name.label')" :error-text="errors.name" />
           </template>
@@ -154,8 +154,8 @@ const summary = computed(() => [
           <template v-else-if="step === 1">
             <div class="flex flex-col gap-1">
               <h1 tabindex="-1" class="text-xl font-bold outline-none">{{ t('createOrg.domain.title') }}</h1>
-              <I18nT keypath="createOrg.domain.description" tag="p" scope="global" class="text-sm text-black/65">
-                <template #email><span class="font-bold text-black">john.doe@{{ domain || t('createOrg.domain.fallback') }}</span></template>
+              <I18nT keypath="createOrg.domain.description" tag="p" scope="global" class="text-sm text-ink/65">
+                <template #email><span class="font-bold text-ink">john.doe@{{ domain || t('createOrg.domain.fallback') }}</span></template>
               </I18nT>
             </div>
             <Input
@@ -171,7 +171,7 @@ const summary = computed(() => [
           <template v-else-if="step === 2">
             <div class="flex flex-col gap-1">
               <h1 tabindex="-1" class="text-xl font-bold outline-none">{{ t('createOrg.admin.title') }}</h1>
-              <p class="text-sm text-black/65">{{ t('createOrg.admin.description', { name: form.name.trim() }) }}</p>
+              <p class="text-sm text-ink/65">{{ t('createOrg.admin.description', { name: form.name.trim() }) }}</p>
             </div>
             <Input v-model="form.adminName" :label="t('createOrg.admin.theirName')" autocomplete="off" :error-text="errors.adminName" />
             <Input
@@ -182,14 +182,14 @@ const summary = computed(() => [
               autocomplete="off"
               :error-text="errors.adminUsername"
             >
-              <template #trailing><span class="text-sm text-black/65">@{{ domain }}</span></template>
+              <template #trailing><span class="text-sm text-ink/65">@{{ domain }}</span></template>
             </Input>
           </template>
 
           <template v-else>
             <div class="flex flex-col gap-1">
               <h1 tabindex="-1" class="text-xl font-bold outline-none">{{ t('createOrg.password.title') }}</h1>
-              <p class="text-sm text-black/65">{{ t('createOrg.password.description', { email: `${username}@${domain}` }) }}</p>
+              <p class="text-sm text-ink/65">{{ t('createOrg.password.description', { email: `${username}@${domain}` }) }}</p>
             </div>
             <PasswordField v-model="form.password" v-model:valid="passwordValid" v-model:invalid="passwordInvalid" :username="username" public :error-text="errors.password" />
           </template>
@@ -219,14 +219,14 @@ const summary = computed(() => [
     <Card v-else id="wizard-done" class="w-full max-w-lg">
       <div class="flex flex-col gap-6">
         <div class="flex flex-col items-center gap-2 text-center">
-          <CircleCheck class="size-10 text-green" aria-hidden="true" />
+          <CircleCheck class="size-10 text-green-fg" aria-hidden="true" />
           <template v-if="awaiting">
             <h1 tabindex="-1" class="text-xl font-bold outline-none">{{ t('createOrg.thanks') }}</h1>
-            <p class="text-sm text-black/65">{{ t('createOrg.awaitingVerification', { name: created.name }) }}</p>
+            <p class="text-sm text-ink/65">{{ t('createOrg.awaitingVerification', { name: created.name }) }}</p>
           </template>
           <template v-else>
             <h1 tabindex="-1" class="text-xl font-bold outline-none">{{ t('createOrg.isSetUp', { name: created.name }) }}</h1>
-            <p class="text-sm text-black/65">{{ t('createOrg.done', { email: `${username}@${created.domain}` }) }}</p>
+            <p class="text-sm text-ink/65">{{ t('createOrg.done', { email: `${username}@${created.domain}` }) }}</p>
           </template>
         </div>
         <SummaryList :items="summary" />

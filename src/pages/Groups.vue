@@ -228,7 +228,7 @@ const columns = computed<TableColumn<Group>[]>(() => [
           <Badge v-if="(row as Group).permissions.length" color="primary" size="sm">
             {{ t('groups.permissionCount', (row as Group).permissions.length) }}
           </Badge>
-          <span v-else class="text-black/65">{{ t('common.none') }}</span>
+          <span v-else class="text-ink/65">{{ t('common.none') }}</span>
         </template>
         <template #empty>
           <EmptyState

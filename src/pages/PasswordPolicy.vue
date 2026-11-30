@@ -229,10 +229,10 @@ const outcome = computed(() => {
       <Card :title="t('passwordPolicy.title')" :description="t('passwordPolicy.intro')">
         <div class="flex flex-col gap-6">
           <!-- Keston's baseline: always applies. -->
-          <div class="flex items-start gap-2 text-sm text-black/65">
+          <div class="flex items-start gap-2 text-sm text-ink/65">
             <Lock class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
             <p>
-              <b class="text-black">{{ t('passwordPolicy.baseline.title') }}</b>
+              <b class="text-ink">{{ t('passwordPolicy.baseline.title') }}</b>
               {{ t('passwordPolicy.baseline.description', { count: baselineMin }) }}
             </p>
           </div>
@@ -240,17 +240,17 @@ const outcome = computed(() => {
           <CardSelect v-model="selected" :label="t('passwordPolicy.preset.label')" :options="presetOptions" :columns="4" />
 
           <!-- Customise rules -->
-          <div class="border-t border-black/15">
+          <div class="border-t border-ink/10">
             <button
               type="button"
-              class="flex w-full items-center gap-2 rounded py-3 text-left text-sm font-bold outline-2 outline-offset-2 outline-transparent hover:bg-black/4 focus-visible:outline-focus"
+              class="flex w-full items-center gap-2 rounded py-3 text-left text-sm font-bold outline-2 outline-offset-2 outline-transparent hover:bg-ink/4 focus-visible:outline-focus"
               :aria-expanded="customOpen"
               aria-controls="custom-rules"
               @click="customOpen = !customOpen"
             >
               <SlidersHorizontal class="size-4 shrink-0" aria-hidden="true" />
               {{ t('passwordPolicy.custom.title') }}
-              <span class="ml-auto min-w-0 truncate text-xs font-normal text-black/65">{{ summary }}</span>
+              <span class="ml-auto min-w-0 truncate text-xs font-normal text-ink/65">{{ summary }}</span>
               <ChevronDown :class="['size-4 shrink-0 transition-transform motion-reduce:transition-none', customOpen && 'rotate-180']" aria-hidden="true" />
             </button>
             <div v-show="customOpen" id="custom-rules" class="flex flex-col gap-4 pb-4">
@@ -277,30 +277,30 @@ const outcome = computed(() => {
                   <InputNumber v-model="draft[k.key]" :label="k.label" hide-label :helper="k.helper" :min="0" :max="MAX_COUNT" />
                 </div>
               </div>
-              <p v-if="raised" role="status" class="text-sm text-black/65">
+              <p v-if="raised" role="status" class="text-sm text-ink/65">
                 {{ t('passwordPolicy.rules.addUp', { total }) }}
               </p>
             </div>
           </div>
 
           <!-- Banned phrases -->
-          <div class="flex flex-wrap items-start justify-between gap-3 border-t border-black/15 pt-4">
+          <div class="flex flex-wrap items-start justify-between gap-3 border-t border-ink/10 pt-4">
             <div class="flex min-w-0 flex-1 basis-64 flex-col gap-1">
               <div class="flex flex-wrap items-center gap-2 text-sm">
                 {{ t('passwordPolicy.banned.title') }}
                 <ChangeIndicator v-if="changed.phrases" :from="savedPhraseCount" :to="phraseCount" :unit="phraseUnit(phraseCount)" />
               </div>
-              <p class="text-xs text-black/65">{{ t('passwordPolicy.banned.description') }}</p>
-              <p class="text-xs text-black/65">{{ phraseCount ? t('passwordPolicy.banned.count', { count: phraseCount }, phraseCount) : t('passwordPolicy.banned.none') }}</p>
+              <p class="text-xs text-ink/65">{{ t('passwordPolicy.banned.description') }}</p>
+              <p class="text-xs text-ink/65">{{ phraseCount ? t('passwordPolicy.banned.count', { count: phraseCount }, phraseCount) : t('passwordPolicy.banned.none') }}</p>
             </div>
             <Button @click="bannedOpen = true">{{ phraseCount ? t('passwordPolicy.banned.manage') : t('passwordPolicy.banned.add') }}</Button>
           </div>
 
           <!-- What people see, and try a password -->
-          <div class="border-t border-black/15">
+          <div class="border-t border-ink/10">
             <button
               type="button"
-              class="flex w-full items-center gap-2 rounded py-3 text-left text-sm font-bold outline-2 outline-offset-2 outline-transparent hover:bg-black/4 focus-visible:outline-focus"
+              class="flex w-full items-center gap-2 rounded py-3 text-left text-sm font-bold outline-2 outline-offset-2 outline-transparent hover:bg-ink/4 focus-visible:outline-focus"
               :aria-expanded="previewOpen"
               aria-controls="policy-preview"
               @click="previewOpen = !previewOpen"
@@ -321,7 +321,7 @@ const outcome = computed(() => {
               />
               <p
                 role="status"
-                :class="['text-sm', outcome.kind === 'ok' && 'font-bold text-green', outcome.kind === 'no' && 'font-bold text-red', outcome.kind === 'info' && 'text-black/65']"
+                :class="['text-sm', outcome.kind === 'ok' && 'font-bold text-green-fg', outcome.kind === 'no' && 'font-bold text-red-fg', outcome.kind === 'info' && 'text-ink/65']"
               >
                 {{ outcome.text }}
               </p>
@@ -347,7 +347,7 @@ const outcome = computed(() => {
             spellcheck="false"
             class="[&_textarea]:min-h-64"
           />
-          <p class="mt-4 text-xs text-black/65" role="status">
+          <p class="mt-4 text-xs text-ink/65" role="status">
             {{ t('passwordPolicy.banned.count', { count: phraseCount }, phraseCount) }}
           </p>
         </template>

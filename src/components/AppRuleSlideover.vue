@@ -129,7 +129,7 @@ async function save() {
               <Chip removable :remove-label="t('common.removeItem', { name: r })" @remove="removeRange(r)">{{ r }}</Chip>
             </li>
           </ul>
-          <p v-else class="text-sm text-black/65">{{ t('apps.rule.anyAddress') }}</p>
+          <p v-else class="text-sm text-ink/65">{{ t('apps.rule.anyAddress') }}</p>
         </div>
         <RadioGroup v-model="form.mode" :label="t('apps.rule.then')" :options="answer" />
         <button type="submit" class="hidden" tabindex="-1" aria-hidden="true" />

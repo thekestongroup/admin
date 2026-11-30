@@ -89,7 +89,7 @@ const scoreTone = computed(() => ((state.value?.score ?? 0) >= 80 ? 'text-green-
         <div class="flex flex-wrap items-center justify-between gap-4">
           <div>
             <p class="text-sm text-muted-foreground">{{ t('securityDefaults.score') }}</p>
-            <p class="text-4xl font-semibold" :class="scoreTone" data-testid="score">{{ state.score }}%</p>
+            <p class="text-4xl font-bold" :class="scoreTone" data-testid="score">{{ state.score }}%</p>
             <p class="text-sm text-muted-foreground">{{ t('securityDefaults.scoreDescription', { done: state.done, total: state.total }) }}</p>
           </div>
           <Button :disabled="!selected.length || busy" @click="apply(selected)">
@@ -116,7 +116,7 @@ const scoreTone = computed(() => ((state.value?.score ?? 0) >= 80 ? 'text-green-
               <component :is="item.done ? CircleCheck : Circle" v-else class="mt-0.5 size-5 shrink-0" :class="item.done ? 'text-green-600' : 'text-muted-foreground'" aria-hidden="true" />
               <div class="min-w-0 flex-1">
                 <div class="flex flex-wrap items-center gap-2">
-                  <h2 class="font-medium">{{ t(`securityDefaults.items.${item.id}.title`) }}</h2>
+                  <h2 class="font-bold">{{ t(`securityDefaults.items.${item.id}.title`) }}</h2>
                   <Badge :variant="item.done ? 'success' : 'warning'">{{ item.done ? t('securityDefaults.done') : t('securityDefaults.notDone') }}</Badge>
                   <span class="text-xs text-muted-foreground">{{ t('securityDefaults.points', { count: item.weight }) }}</span>
                 </div>
@@ -127,7 +127,7 @@ const scoreTone = computed(() => ((state.value?.score ?? 0) >= 80 ? 'text-green-
               </div>
               <div v-if="!item.done" class="flex shrink-0 flex-col items-end gap-2">
                 <Button v-if="item.canApply" size="sm" :disabled="busy" @click="apply([item.id])">{{ t('securityDefaults.apply') }}</Button>
-                <RouterLink v-else class="text-sm text-primary underline" :to="linkTo(item)">{{ t('securityDefaults.howToFix') }}</RouterLink>
+                <RouterLink v-else class="text-sm text-primary-fg underline" :to="linkTo(item)">{{ t('securityDefaults.howToFix') }}</RouterLink>
                 <Button v-if="item.canMark" size="sm" variant="basic" :disabled="busy" @click="markReviewed">{{ t('securityDefaults.markReviewed') }}</Button>
               </div>
             </div>

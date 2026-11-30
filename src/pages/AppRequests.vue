@@ -146,7 +146,7 @@ async function decline() {
       <div v-if="pending.length" class="flex flex-wrap items-center gap-3">
         <Checkbox :model-value="allSelected" :label="t('appRequests.selectAll')" @update:model-value="toggleAll($event === true)" />
         <template v-if="selected.length">
-          <span class="text-sm text-black/65" aria-live="polite">{{ t('appRequests.selected', { count: selected.length }) }}</span>
+          <span class="text-sm text-ink/65" aria-live="polite">{{ t('appRequests.selected', { count: selected.length }) }}</span>
           <Button size="sm" :status="busy === 'approve' ? 'loading' : 'idle'" :loading-text="t('appRequests.deciding')" @click="approve(selected)">
             {{ t('appRequests.approveSelected') }}
           </Button>
@@ -169,12 +169,12 @@ async function decline() {
                 <h2 class="text-base font-bold">{{ r.userName }} → {{ r.appName }}</h2>
                 <Badge size="sm" :color="color[r.status]">{{ t(`appRequests.statuses.${r.status}`) }}</Badge>
               </div>
-              <span class="text-sm text-black/65">{{ r.userEmail }} · {{ t('appRequests.asked', { date: formatDate(r.createdAt) }) }}</span>
+              <span class="text-sm text-ink/65">{{ r.userEmail }} · {{ t('appRequests.asked', { date: formatDate(r.createdAt) }) }}</span>
               <p class="text-sm"><span class="font-bold">{{ t('appRequests.reason') }}:</span> {{ r.reason }}</p>
             </div>
           </div>
 
-          <div v-if="r.status === 'pending' && r.plan" class="rounded bg-black/5 p-3 text-sm">
+          <div v-if="r.status === 'pending' && r.plan" class="rounded bg-ink/5 p-3 text-sm">
             <template v-if="r.plan.alreadyAccess">{{ t('appRequests.alreadyAccess', { name: r.userName, app: r.appName }) }}</template>
             <template v-else>
               <span class="font-bold">{{ t('appRequests.willDo') }}</span>
@@ -186,15 +186,15 @@ async function decline() {
                   }})
                 </li>
               </ul>
-              <p v-if="r.plan.noSeats" class="mt-1 text-red" role="alert">{{ t('appRequests.noSeatsLeft', { app: r.appName }) }}</p>
+              <p v-if="r.plan.noSeats" class="mt-1 text-red-fg" role="alert">{{ t('appRequests.noSeatsLeft', { app: r.appName }) }}</p>
             </template>
           </div>
-          <div v-else-if="r.status === 'approved' && (r.addedToRule || r.licenceAssigned)" class="text-sm text-black/65">
+          <div v-else-if="r.status === 'approved' && (r.addedToRule || r.licenceAssigned)" class="text-sm text-ink/65">
             {{ t('appRequests.did') }}
             <template v-if="r.addedToRule">{{ t('appRequests.didAddToRule') }}. </template>
             <template v-if="r.licenceAssigned">{{ t('appRequests.didAssignLicence') }}.</template>
           </div>
-          <p v-if="r.status !== 'pending'" class="text-sm text-black/65">
+          <p v-if="r.status !== 'pending'" class="text-sm text-ink/65">
             {{ t('appRequests.decidedBy', { status: t(`appRequests.statuses.${r.status}`), date: r.decidedAt ? formatDate(r.decidedAt) : '', name: r.decidedByName }) }}
             <template v-if="r.decisionMessage"> · {{ t('appRequests.message', { message: r.decisionMessage }) }}</template>
           </p>

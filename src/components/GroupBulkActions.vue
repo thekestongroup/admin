@@ -114,7 +114,7 @@ async function run() {
   >
     <template #body>
       <div class="flex flex-col gap-4">
-        <p class="text-sm text-black/65">{{ t('groupBulk.intro') }}</p>
+        <p class="text-sm text-ink/65">{{ t('groupBulk.intro') }}</p>
         <Select
           v-model="addUsers"
           :label="t('groupBulk.addUsers')"

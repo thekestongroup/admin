@@ -91,7 +91,7 @@ async function leave() {
         <li v-for="o in list" :key="o.id" class="flex items-center gap-2">
           <button
             type="button"
-            class="flex min-w-0 flex-1 items-center gap-3 rounded-lg border border-black/10 bg-surface p-3 text-left shadow-xs hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2"
+            class="flex min-w-0 flex-1 items-center gap-3 rounded-lg border border-ink/10 bg-surface p-3 text-left shadow-xs hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2"
             :aria-current="o.id === currentId ? 'true' : undefined"
             :disabled="!o.canManage"
             :class="{ 'opacity-60': !o.canManage }"
@@ -100,7 +100,7 @@ async function leave() {
             <Building2 class="size-5 shrink-0" aria-hidden="true" />
             <span class="flex min-w-0 flex-1 flex-col">
               <span class="truncate font-bold">{{ o.name }}</span>
-              <span class="truncate text-xs text-black/65">{{ o.canManage ? o.domain : t('switcher.noAccess') }}</span>
+              <span class="truncate text-xs text-ink/65">{{ o.canManage ? o.domain : t('switcher.noAccess') }}</span>
             </span>
             <Badge size="sm" :color="o.home ? 'primary' : 'blue'">{{ o.home ? t('switcher.home') : t('switcher.guest') }}</Badge>
             <Badge v-if="o.id === currentId" size="sm" color="green">{{ t('switcher.current') }}</Badge>
@@ -110,13 +110,13 @@ async function leave() {
         <li v-if="canBrowseAll">
           <button
             type="button"
-            class="flex w-full items-center gap-3 rounded-lg border border-dashed border-black/30 p-3 text-left hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-offset-2"
+            class="flex w-full items-center gap-3 rounded-lg border border-dashed border-ink/30 p-3 text-left hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2"
             @click="go('/organisations')"
           >
             <Search class="size-5 shrink-0" aria-hidden="true" />
             <span class="flex min-w-0 flex-1 flex-col">
               <span class="font-bold">{{ t('switcher.browseAll') }}</span>
-              <span class="text-xs text-black/65">{{ t('switcher.browseAllDescription') }}</span>
+              <span class="text-xs text-ink/65">{{ t('switcher.browseAllDescription') }}</span>
             </span>
             <ChevronRight class="size-4 shrink-0" aria-hidden="true" />
           </button>

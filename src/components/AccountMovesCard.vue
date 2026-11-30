@@ -49,7 +49,7 @@ async function decide(m: AccountMove, decision: 'accept' | 'decline' | 'cancel')
   <Card v-if="pending.length" :title="t('moves.title')" :description="t('moves.description')">
     <ul class="flex flex-col gap-3">
       <li v-for="m in pending" :key="m.id" class="flex flex-wrap items-center gap-3">
-        <ArrowRightLeft class="size-4 shrink-0 text-blue" aria-hidden="true" />
+        <ArrowRightLeft class="size-4 shrink-0 text-blue-fg" aria-hidden="true" />
         <p class="min-w-0 flex-1 text-sm">
           <span class="font-bold">{{ m.toOrganisationId === orgId ? t('moves.incoming', { name: m.name, to: m.toOrganisationName, from: m.fromOrganisationName }) : t('moves.outgoing', { name: m.name, to: m.toOrganisationName }) }}</span>
           <br />

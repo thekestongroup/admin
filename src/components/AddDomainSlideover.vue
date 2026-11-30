@@ -79,8 +79,8 @@ async function copy(text: string) {
             <Button v-if="row.copy" size="sm" :icon="Copy" :aria-label="t('domains.copy', { what: row.label })" @click="copy(row.value)" />
           </div>
         </dl>
-        <p class="text-sm text-black/65">{{ t('domains.recordApex', { domain: added.domain }) }}</p>
-        <p class="text-sm text-black/65">{{ t('domains.recordWait') }}</p>
+        <p class="text-sm text-ink/65">{{ t('domains.recordApex', { domain: added.domain }) }}</p>
+        <p class="text-sm text-ink/65">{{ t('domains.recordWait') }}</p>
       </div>
       <form v-else id="add-domain" class="flex flex-col gap-4" novalidate @submit.prevent="add">
         <Input v-model="domain" :label="t('domains.domain')" :placeholder="t('domains.placeholder')" autocapitalize="off" spellcheck="false" :error-text="error" />

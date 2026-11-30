@@ -224,7 +224,7 @@ async function run() {
     <template #body>
       <!-- Reset password -->
       <div v-if="kind === 'reset-password'" class="flex flex-col gap-4">
-        <p class="text-sm text-black/65">{{ t('bulk.resetPassword.intro') }}</p>
+        <p class="text-sm text-ink/65">{{ t('bulk.resetPassword.intro') }}</p>
         <Checkbox
           v-model="autoPassword"
           :label="t('password.auto')"
@@ -250,14 +250,14 @@ async function run() {
       <!-- Change sign-in status -->
       <div v-else-if="kind === 'sign-in'" class="flex flex-col gap-4">
         <RadioGroup v-model="signIn" :label="t('bulk.signIn.label')" :options="signInOptions" />
-        <p class="text-sm text-black/65">
+        <p class="text-sm text-ink/65">
           {{ t('bulk.signIn.explanation') }}
         </p>
       </div>
 
       <!-- Manage group memberships -->
       <div v-else-if="kind === 'groups'" class="flex flex-col gap-4">
-        <p class="text-sm text-black/65">{{ t('bulk.groups.intro') }}</p>
+        <p class="text-sm text-ink/65">{{ t('bulk.groups.intro') }}</p>
         <Select
           v-model="addTo"
           :label="t('bulk.groups.addTo')"
@@ -280,7 +280,7 @@ async function run() {
 
       <!-- Manage licences -->
       <div v-else-if="kind === 'licences'" class="flex flex-col gap-4">
-        <p class="text-sm text-black/65">{{ t('bulk.licences.intro') }}</p>
+        <p class="text-sm text-ink/65">{{ t('bulk.licences.intro') }}</p>
         <div v-if="!products" class="flex justify-center py-6"><Spinner :label="t('common.loading')" /></div>
         <template v-else>
           <CheckboxGroup
@@ -289,7 +289,7 @@ async function run() {
             :options="productOptions(true)"
             :error-text="errors.give"
           />
-          <p v-for="p in products.filter((x) => isFull(x))" :key="p.id" class="text-sm text-black/65">
+          <p v-for="p in products.filter((x) => isFull(x))" :key="p.id" class="text-sm text-ink/65">
             {{ p.name }}: {{ p.overAllocated ? t('licences.overAllocation', { used: p.assigned, seats: p.seats ?? 0 }) : t('licences.fullExplanation') }}
           </p>
           <CheckboxGroup
@@ -302,7 +302,7 @@ async function run() {
       </div>
 
       <!-- Delete -->
-      <p v-else-if="kind === 'delete'" class="text-sm text-black/65">
+      <p v-else-if="kind === 'delete'" class="text-sm text-ink/65">
         {{ t('bulk.delete.explanation') }}
       </p>
     </template>

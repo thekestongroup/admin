@@ -281,21 +281,21 @@ const recentDetail = (a: { targetName: string; actorName: string }) =>
 
       <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Card :title="t('dashboard.attention.title')" :description="t('dashboard.attention.description')">
-          <ul v-if="attention.length" class="flex flex-col divide-y divide-black/10">
+          <ul v-if="attention.length" class="flex flex-col divide-y divide-ink/10">
             <li v-for="item in attention" :key="item.key" class="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-sm first:pt-0 last:pb-0">
-              <component :is="item.icon" class="size-4 shrink-0 text-black/65" aria-hidden="true" />
+              <component :is="item.icon" class="size-4 shrink-0 text-ink/65" aria-hidden="true" />
               <span class="min-w-0 flex-1">{{ item.text }}</span>
               <Link v-if="item.to" :as="RouterLink" :to="item.to">{{ t('dashboard.attention.review') }}</Link>
             </li>
           </ul>
           <div v-else class="flex items-center gap-2 text-sm" role="status">
-            <CircleCheck class="size-5 shrink-0 text-green" aria-hidden="true" />
+            <CircleCheck class="size-5 shrink-0 text-green-fg" aria-hidden="true" />
             {{ t('dashboard.attention.nothing') }}
           </div>
         </Card>
 
         <Card :title="t('dashboard.signInsWeek.title')" :description="t('dashboard.signInsWeek.description')">
-          <p v-if="!summary.signIns.total" class="text-sm text-black/65">{{ t('dashboard.signInsWeek.none') }}</p>
+          <p v-if="!summary.signIns.total" class="text-sm text-ink/65">{{ t('dashboard.signInsWeek.none') }}</p>
           <figure v-else class="flex flex-col gap-2">
             <div class="flex h-32 items-end gap-2" aria-hidden="true">
               <div
@@ -306,13 +306,13 @@ const recentDetail = (a: { targetName: string; actorName: string }) =>
               >
                 <div v-if="d.failed" class="w-full rounded-t-sm bg-red" :style="{ height: `${d.failedPercent}%` }" />
                 <div v-if="d.success" class="w-full bg-primary" :class="d.failed ? '' : 'rounded-t-sm'" :style="{ height: `${d.successPercent}%` }" />
-                <div v-if="!d.total" class="h-px w-full bg-black/25" />
+                <div v-if="!d.total" class="h-px w-full bg-ink/25" />
               </div>
             </div>
-            <div class="flex gap-2 text-xs text-black/65" aria-hidden="true">
+            <div class="flex gap-2 text-xs text-ink/65" aria-hidden="true">
               <span v-for="d in days" :key="d.date" class="min-w-0 flex-1 text-center">{{ d.label }}</span>
             </div>
-            <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-black/65" aria-hidden="true">
+            <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink/65" aria-hidden="true">
               <span class="flex items-center gap-1.5"><span class="size-2.5 rounded-sm bg-primary" />{{ t('dashboard.signInsWeek.succeeded') }}</span>
               <span class="flex items-center gap-1.5"><span class="size-2.5 rounded-sm bg-red" />{{ t('dashboard.signInsWeek.failed') }}</span>
             </div>
@@ -338,12 +338,12 @@ const recentDetail = (a: { targetName: string; actorName: string }) =>
         </Card>
 
         <Card v-if="summary.recentActivity" :title="t('dashboard.activity.title')" :description="t('dashboard.activity.description')">
-          <p v-if="!summary.recentActivity.length" class="text-sm text-black/65">{{ t('dashboard.activity.none') }}</p>
-          <ul v-else class="flex flex-col divide-y divide-black/10">
+          <p v-if="!summary.recentActivity.length" class="text-sm text-ink/65">{{ t('dashboard.activity.none') }}</p>
+          <ul v-else class="flex flex-col divide-y divide-ink/10">
             <li v-for="a in summary.recentActivity" :key="a.id" class="flex flex-wrap items-baseline gap-x-3 gap-y-1 py-2 text-sm first:pt-0">
               <span class="font-bold">{{ actionLabel(a.action) }}</span>
-              <span class="min-w-0 flex-1 truncate text-black/65">{{ recentDetail(a) }}</span>
-              <RelativeTime :date="a.createdAt" class="ml-auto whitespace-nowrap text-black/65" />
+              <span class="min-w-0 flex-1 truncate text-ink/65">{{ recentDetail(a) }}</span>
+              <RelativeTime :date="a.createdAt" class="ml-auto whitespace-nowrap text-ink/65" />
             </li>
           </ul>
           <div class="mt-4">

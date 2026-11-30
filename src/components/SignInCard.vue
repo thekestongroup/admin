@@ -146,7 +146,7 @@ async function revoke(p: AccessPass) {
 
 <template>
   <Card :title="t('signInCard.title')" :description="t('signInCard.description')">
-    <p v-if="error" class="text-sm text-red" role="alert">{{ error }}</p>
+    <p v-if="error" class="text-sm text-red-fg" role="alert">{{ error }}</p>
     <div v-else-if="!state" class="flex justify-center py-6"><Spinner :label="t('common.loading')" /></div>
     <div v-else class="flex flex-col gap-6">
       <div class="flex flex-col gap-3">
@@ -155,7 +155,7 @@ async function revoke(p: AccessPass) {
           <Badge v-if="state.passwordChangeRequired" color="yellow">{{ t('signInCard.required') }}</Badge>
           <Badge v-else>{{ t('signInCard.notRequired') }}</Badge>
         </div>
-        <p class="text-sm text-black/65">
+        <p class="text-sm text-ink/65">
           <template v-if="state.passwordChangeRequired">
             {{ t('signInCard.willChooseNew') }}
           </template>
@@ -178,7 +178,7 @@ async function revoke(p: AccessPass) {
 
       <div v-if="state.mfaRequired" class="flex flex-col gap-1">
         <p class="text-sm font-bold">{{ t('signInCard.mfaRequired') }}</p>
-        <p class="text-sm text-black/65">
+        <p class="text-sm text-ink/65">
           <template v-if="user.mfa">{{ t('signInCard.mfaUses') }}</template>
           <template v-else>{{ t('signInCard.mfaWillSetUp') }}</template>
         </p>
@@ -192,14 +192,14 @@ async function revoke(p: AccessPass) {
             {{ t('signInCard.issue') }}
           </Button>
         </div>
-        <p class="text-sm text-black/65">
+        <p class="text-sm text-ink/65">
           {{ t('signInCard.passExplanation') }}
         </p>
-        <ul v-if="state.accessPasses.length" class="flex flex-col divide-y divide-black/10">
+        <ul v-if="state.accessPasses.length" class="flex flex-col divide-y divide-ink/10">
           <li v-for="p in state.accessPasses" :key="p.id" class="flex items-center gap-3 py-2 first:pt-0 last:pb-0">
             <span class="flex min-w-0 flex-1 flex-col">
               <span class="text-sm">{{ t('signInCard.issued', { date: formatDateTime(p.createdAt) }) }}</span>
-              <span class="text-xs text-black/65">{{ passDetail(p) }}</span>
+              <span class="text-xs text-ink/65">{{ passDetail(p) }}</span>
             </span>
             <Badge size="sm" :color="passStatus(p).color">{{ passStatus(p).label }}</Badge>
             <Button
@@ -214,7 +214,7 @@ async function revoke(p: AccessPass) {
             </Button>
           </li>
         </ul>
-        <p v-else class="text-sm text-black/65">{{ t('signInCard.noPasses') }}</p>
+        <p v-else class="text-sm text-ink/65">{{ t('signInCard.noPasses') }}</p>
       </div>
     </div>
   </Card>

@@ -345,7 +345,7 @@ async function toggle(a: User) {
         <template #cell-name="{ row }">
           {{ row.name }}
           <Badge v-if="row.support" size="sm" color="blue" class="ml-1">{{ t('users.kestonSupport') }}</Badge>
-          <span v-if="row.id === myId" class="text-black/65"> {{ t('users.you') }}</span>
+          <span v-if="row.id === myId" class="text-ink/65"> {{ t('users.you') }}</span>
         </template>
         <template #cell-role="{ row }">
           <Badge v-if="row.role === 'global_admin'" color="primary" size="sm">
@@ -353,11 +353,11 @@ async function toggle(a: User) {
             {{ row.platformAdmin ? t('users.tkgAdmin') : t('users.globalAdmin') }}
           </Badge>
           <span v-else-if="row.roles?.length">{{ row.roles.map(roleName).join(', ') }}</span>
-          <span v-else class="text-black/65">{{ t('users.roleUser') }}</span>
+          <span v-else class="text-ink/65">{{ t('users.roleUser') }}</span>
         </template>
         <template #cell-licences="{ row }">
           <span v-if="row.licences?.length">{{ row.licences.map(productName).join(', ') }}</span>
-          <span v-else class="text-black/65">{{ t('common.none') }}</span>
+          <span v-else class="text-ink/65">{{ t('common.none') }}</span>
         </template>
         <template #cell-status="{ row }">
           <Badge v-if="row.status === 'disabled'" color="basic" size="sm">{{ t('users.status.disabled') }}</Badge>
@@ -368,7 +368,7 @@ async function toggle(a: User) {
           <Badge v-else color="green" size="sm">{{ t('users.status.active') }}</Badge>
         </template>
         <template #cell-actions="{ row }">
-          <span v-if="row.support" class="text-xs text-black/65">{{ t('users.until', { date: formatDateTime(row.expiresAt!) }) }}</span>
+          <span v-if="row.support" class="text-xs text-ink/65">{{ t('users.until', { date: formatDateTime(row.expiresAt!) }) }}</span>
           <Menu
             v-else-if="row.canChange && rowActions(row).length"
             :items="rowActions(row)"

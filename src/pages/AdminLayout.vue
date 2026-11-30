@@ -300,21 +300,21 @@ function accountSettings() {
     <template #organisation="{ close }">
       <button
         type="button"
-        class="flex w-full items-center gap-2 px-4 py-3 text-left text-sm hover:bg-black/5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
+        class="flex w-full items-center gap-2 px-4 py-3 text-left text-sm hover:bg-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
         :aria-label="t('switcher.switchOrganisation')"
         @click="close(); switcherOpen = true"
       >
         <Building2 class="size-4 shrink-0" aria-hidden="true" />
         <span class="flex min-w-0 flex-1 flex-col">
           <span class="truncate font-bold">{{ currentName }}</span>
-          <span class="text-xs text-black/65">{{ guestHere ? t('switcher.guest') : t('switcher.switchOrganisation') }}</span>
+          <span class="text-xs text-ink/65">{{ guestHere ? t('switcher.guest') : t('switcher.switchOrganisation') }}</span>
         </span>
         <ChevronRight class="size-4 shrink-0" aria-hidden="true" />
       </button>
     </template>
     <!-- Using a Keston support account in another organisation. -->
-    <div v-if="me.user.support" class="flex flex-wrap items-center gap-3 border-b border-black/15 bg-surface-muted px-4 py-3 text-sm sm:px-6" role="status">
-      <LifeBuoy class="size-4 shrink-0 text-blue" aria-hidden="true" />
+    <div v-if="me.user.support" class="flex flex-wrap items-center gap-3 border-b border-ink/10 bg-surface-muted px-4 py-3 text-sm sm:px-6" role="status">
+      <LifeBuoy class="size-4 shrink-0 text-blue-fg" aria-hidden="true" />
       <span class="flex-1">
         <I18nT :keypath="me.user.expiresAt ? 'layout.supportAccountUntil' : 'layout.supportAccount'" tag="span" scope="global">
           <template #organisation><span class="font-bold">{{ me.organisation.name }}</span></template>
@@ -327,7 +327,7 @@ function accountSettings() {
     <div
       v-for="i in activeIncidents"
       :key="i.id"
-      class="flex flex-wrap items-center gap-3 border-b border-black/15 px-4 py-3 text-sm sm:px-6"
+      class="flex flex-wrap items-center gap-3 border-b border-ink/10 px-4 py-3 text-sm sm:px-6"
       :class="i.impact === 'outage' ? 'bg-red/10' : 'bg-yellow/20'"
       role="status"
     >

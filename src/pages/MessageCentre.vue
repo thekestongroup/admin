@@ -159,7 +159,7 @@ async function remove(m: KestonMessage) {
               <h2 class="text-base font-bold">{{ m.title }}</h2>
               <Badge :color="categoryColor[m.category]">{{ t(`messages.category.${m.category}`) }}</Badge>
               <Badge v-if="!m.read" color="primary">{{ t('messages.unread') }}</Badge>
-              <span class="ml-auto text-sm text-black/65">{{ formatDateTime(m.createdAt) }}</span>
+              <span class="ml-auto text-sm text-ink/65">{{ formatDateTime(m.createdAt) }}</span>
             </div>
             <p v-if="m.actionBy" class="text-sm font-bold">{{ t('messages.actionBy', { date: formatDate(m.actionBy) }) }}</p>
             <!-- renderMarkdown escapes all input; only its own tags come out. -->
@@ -179,7 +179,7 @@ async function remove(m: KestonMessage) {
           <div class="flex flex-wrap items-center gap-3 text-sm">
             <div class="min-w-0 flex-1">
               <p class="font-bold">{{ m.title }}</p>
-              <p class="text-black/65">
+              <p class="text-ink/65">
                 {{ t(`messages.category.${m.category}`) }} ·
                 {{ m.allOrganisations ? t('messages.audience.all') : t('messages.audience.count', { count: m.organisationIds.length }, m.organisationIds.length) }}
                 · {{ formatDateTime(m.createdAt) }}

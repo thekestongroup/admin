@@ -198,14 +198,14 @@ const tabs = computed(() => [
 <template>
   <div class="flex flex-col gap-6 p-4 sm:p-6">
     <PageHeader :title="t('logs.title')" :description="t('logs.description')">
-      <nav :aria-label="t('logs.title')" class="flex gap-6 border-b border-black/15">
+      <nav :aria-label="t('logs.title')" class="flex gap-6 border-b border-ink/10">
         <RouterLink
           v-for="tab in tabs"
           :key="tab.view"
           :to="{ query: tabQuery(tab.view) }"
           :aria-current="view === tab.view ? 'page' : undefined"
           class="-mb-px border-b-2 pb-2 text-sm font-bold"
-          :class="view === tab.view ? 'border-primary text-black' : 'border-transparent text-black/65 hover:text-black'"
+          :class="view === tab.view ? 'border-primary text-ink' : 'border-transparent text-ink/65 hover:text-ink'"
         >
           {{ tab.label }}
         </RouterLink>
@@ -271,16 +271,16 @@ const tabs = computed(() => [
           <template #cell-actorName="{ row }">
             <Link v-if="userLink(row.actorId)" :as="RouterLink" :to="userLink(row.actorId)!">{{ row.actorName }}</Link>
             <span v-else>{{ row.actorName }}</span>
-            <span v-if="row.supportStaffName" class="block text-xs text-black/65">{{ t('logs.kestonSupport', { name: row.supportStaffName }) }}</span>
+            <span v-if="row.supportStaffName" class="block text-xs text-ink/65">{{ t('logs.kestonSupport', { name: row.supportStaffName }) }}</span>
           </template>
           <template #cell-action="{ row }">
             {{ actionLabel(row.action) }}
-            <span v-if="row.targetName && row.targetType !== 'organisation'" class="block text-xs text-black/65">
+            <span v-if="row.targetName && row.targetType !== 'organisation'" class="block text-xs text-ink/65">
               <Link v-if="row.targetType === 'user' && userLink(row.targetId)" :as="RouterLink" :to="userLink(row.targetId)!">{{ row.targetName }}</Link>
               <template v-else>{{ row.targetName }}</template>
             </span>
           </template>
-          <template #cell-summary="{ row }"><span class="text-black/80">{{ row.summary }}</span></template>
+          <template #cell-summary="{ row }"><span class="text-ink/80">{{ row.summary }}</span></template>
           <template #empty>
             <EmptyState
               size="sm"
@@ -296,8 +296,8 @@ const tabs = computed(() => [
           <template #cell-userName="{ row }">
             <Link v-if="userLink(row.userId)" :as="RouterLink" :to="userLink(row.userId)!">{{ row.userName }}</Link>
             <span v-else>{{ row.userName || row.email }}</span>
-            <span v-if="row.userName" class="block text-xs text-black/65">{{ row.email }}</span>
-            <span v-if="row.supportStaffName" class="block text-xs text-black/65">{{ t('logs.kestonSupport', { name: row.supportStaffName }) }}</span>
+            <span v-if="row.userName" class="block text-xs text-ink/65">{{ row.email }}</span>
+            <span v-if="row.supportStaffName" class="block text-xs text-ink/65">{{ t('logs.kestonSupport', { name: row.supportStaffName }) }}</span>
           </template>
           <template #cell-method="{ row }">{{ methodLabel(row.method) }}</template>
           <template #cell-clientName="{ row }">{{ row.clientName ?? t('logs.kestonId') }}</template>
@@ -307,7 +307,7 @@ const tabs = computed(() => [
           </template>
           <template #cell-ip="{ row }">
             {{ row.ip }}
-            <span v-if="device(row.userAgent)" class="block text-xs text-black/65" :title="row.userAgent">{{ device(row.userAgent) }}</span>
+            <span v-if="device(row.userAgent)" class="block text-xs text-ink/65" :title="row.userAgent">{{ device(row.userAgent) }}</span>
           </template>
           <template #empty>
             <EmptyState

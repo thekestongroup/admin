@@ -71,7 +71,7 @@ function setGrace(v: number | undefined) {
     <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
       <div class="flex min-w-0 flex-col gap-1">
         <h2 :id="titleId" class="text-base font-bold">{{ t('mfa.mode.label') }}</h2>
-        <p class="text-sm text-black/65">{{ t('mfa.appliesNextSignIn') }}</p>
+        <p class="text-sm text-ink/65">{{ t('mfa.appliesNextSignIn') }}</p>
       </div>
       <div class="w-full shrink-0 sm:w-80">
         <Select

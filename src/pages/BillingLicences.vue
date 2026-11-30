@@ -27,7 +27,7 @@ onMounted(async () => {
     <div v-if="!me" class="flex justify-center py-12"><Spinner :label="t('common.loading')" /></div>
     <template v-else>
       <LicenceAllocationsCard :org-id="orgId" :can-edit="me.platformAdmin" />
-      <p v-if="!me.platformAdmin" class="text-sm text-black/65">{{ t('billing.licences.kestonManages') }}</p>
+      <p v-if="!me.platformAdmin" class="text-sm text-ink/65">{{ t('billing.licences.kestonManages') }}</p>
     </template>
   </div>
 </template>

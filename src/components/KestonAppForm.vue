@@ -105,7 +105,7 @@ async function submit() {
     <Input v-model="fields.logoUrl" :label="t('ownApp.logoUrl')" :error-text="errors.logoUrl" />
     <Input v-model="fields.privacyUrl" :label="t('ownApp.privacyUrl')" :error-text="errors.privacyUrl" />
     <Input v-model="fields.termsUrl" :label="t('ownApp.termsUrl')" :error-text="errors.termsUrl" />
-    <p v-if="errors.form" class="text-sm text-red" role="alert">{{ errors.form }}</p>
+    <p v-if="errors.form" class="text-sm text-red-fg" role="alert">{{ errors.form }}</p>
     <div>
       <Button type="submit" variant="primary" v-model:status="status" :loading-text="t('common.saving')" :success-text="t('common.saved')">
         {{ submitLabel }}

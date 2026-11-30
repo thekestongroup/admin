@@ -50,14 +50,14 @@ async function save() {
 
 <template>
   <Card :title="t('licences.title')" :description="t('licences.cardDescription', { name })">
-    <ul v-if="sources?.length" class="mb-4 flex flex-col divide-y divide-black/10" :aria-label="t('licences.sources.title')">
+    <ul v-if="sources?.length" class="mb-4 flex flex-col divide-y divide-ink/10" :aria-label="t('licences.sources.title')">
       <li v-for="s in sources" :key="s.product" class="flex flex-col gap-1 py-2 first:pt-0">
         <span class="text-sm font-bold">{{ s.name }}</span>
-        <span v-if="s.direct" class="text-sm text-black/65">{{ t('licences.sources.direct') }}</span>
-        <span v-for="g in s.groups" :key="g.id" class="text-sm text-black/65">
+        <span v-if="s.direct" class="text-sm text-ink/65">{{ t('licences.sources.direct') }}</span>
+        <span v-for="g in s.groups" :key="g.id" class="text-sm text-ink/65">
           <RouterLink :to="`/organisations/${orgId}/groups/${g.id}`" class="underline">{{ t('licences.sources.fromGroup', { name: g.name }) }}</RouterLink>
         </span>
-        <span v-if="!s.licensed" class="text-sm text-red" role="alert">
+        <span v-if="!s.licensed" class="text-sm text-red-fg" role="alert">
           {{ t('licences.sources.notLicensed') }}. {{ t('licences.sources.notLicensedHelp', { name }) }}
         </span>
       </li>
