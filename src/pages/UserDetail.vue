@@ -20,6 +20,7 @@ import {
   SummaryList,
   formatDate,
   useNotifications,
+  FileUpload,
 } from '@thekestongroup/ui'
 import { computed, nextTick, onMounted, reactive, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
@@ -172,7 +173,6 @@ const formErrors = reactive<Record<string, string | undefined>>({})
 const saveStatus = ref<ButtonStatus>('idle')
 const pictureBusy = ref(false)
 const pictureError = ref<string>()
-const fileInput = ref<HTMLInputElement>()
 
 function startEdit() {
   const a = user.value!
@@ -204,8 +204,7 @@ async function save() {
   }
 }
 
-async function upload(event: Event) {
-  const file = (event.target as HTMLInputElement).files?.[0]
+async function upload([file]: File[]) {
   if (!file) return
   pictureBusy.value = true
   pictureError.value = undefined
@@ -215,7 +214,6 @@ async function upload(event: Event) {
     pictureError.value = message(e)
   } finally {
     pictureBusy.value = false
-    if (fileInput.value) fileInput.value.value = ''
   }
 }
 
@@ -543,16 +541,21 @@ async function toggle() {
             <div class="flex items-center gap-4">
               <Avatar :user="{ name: user.name, avatar: user.avatar }" size="xl" decorative />
               <div class="flex flex-wrap gap-2">
-                <Button size="sm" :status="pictureBusy ? 'loading' : 'idle'" :loading-text="t('userDetail.uploading')" @click="fileInput?.click()">
+                <FileUpload
+                  size="sm"
+                  accept="image/png,image/jpeg,image/gif"
+                  :label="user.avatar ? t('userDetail.changePicture') : t('userDetail.addPicture')"
+                  :status="pictureBusy ? 'loading' : 'idle'"
+                  :loading-text="t('userDetail.uploading')"
+                  @select="upload"
+                >
                   <template #leading><ImageUp /></template>
-                  {{ user.avatar ? t('userDetail.changePicture') : t('userDetail.addPicture') }}
-                </Button>
+                </FileUpload>
                 <Button v-if="user.avatar" size="sm" variant="ghost" :disabled="pictureBusy" @click="removePicture">
                   <template #leading><Trash2 /></template>
                   {{ t('common.remove') }}
                 </Button>
               </div>
-              <input ref="fileInput" type="file" accept="image/png,image/jpeg,image/gif" class="sr-only" tabindex="-1" aria-hidden="true" @change="upload" />
             </div>
             <p v-if="pictureError" class="text-sm text-red-fg" role="alert">{{ pictureError }}</p>
           </div>

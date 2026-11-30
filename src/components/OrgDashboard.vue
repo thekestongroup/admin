@@ -17,7 +17,7 @@ import {
   Users,
   UsersRound,
 } from '@lucide/vue'
-import { Button, Card, EmptyState, Link, RelativeTime, Spinner, StatTile, formatDate } from '@thekestongroup/ui'
+import { BarChart, Button, Card, type ChartPoint, type ChartSeries, EmptyState, Link, RelativeTime, Spinner, StatTile, formatDate } from '@thekestongroup/ui'
 import { computed, onMounted, ref, type Component } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -226,21 +226,20 @@ const attention = computed<Item[]>(() => {
 
 // ── Sign-ins this week ──────────────────────────────────────────────────────
 
-const days = computed(() => {
-  const daily = summary.value?.signIns.daily ?? []
-  const max = Math.max(1, ...daily.map((d) => d.success + d.failed))
+const signInDays = computed<ChartPoint[]>(() => {
   const date = (d: string, opts: Intl.DateTimeFormatOptions) =>
     new Date(`${d}T00:00:00Z`).toLocaleDateString(locale.value, { ...opts, timeZone: 'UTC' })
-  return daily.map((d) => ({
-    ...d,
-    total: d.success + d.failed,
-    // Heights as a share of the busiest day; a day with any sign-ins is always visible.
-    successPercent: d.success ? Math.max(4, (d.success / max) * 100) : 0,
-    failedPercent: d.failed ? Math.max(4, (d.failed / max) * 100) : 0,
+  return (summary.value?.signIns.daily ?? []).map((d) => ({
     label: date(d.date, { weekday: 'short' }),
-    full: date(d.date, { weekday: 'long', day: 'numeric', month: 'long' }),
+    fullLabel: date(d.date, { weekday: 'long', day: 'numeric', month: 'long' }),
+    values: { success: d.success, failed: d.failed },
   }))
 })
+// Failed sign-ins are always red (chart colour 8), whatever else is shown.
+const signInSeries = computed<ChartSeries[]>(() => [
+  { key: 'success', label: t('dashboard.signInsWeek.succeeded') },
+  { key: 'failed', label: t('dashboard.signInsWeek.failed'), color: 8 },
+])
 
 // ── Quick actions ───────────────────────────────────────────────────────────
 
@@ -296,45 +295,13 @@ const recentDetail = (a: { targetName: string; actorName: string }) =>
 
         <Card :title="t('dashboard.signInsWeek.title')" :description="t('dashboard.signInsWeek.description')">
           <p v-if="!summary.signIns.total" class="text-sm text-ink/65">{{ t('dashboard.signInsWeek.none') }}</p>
-          <figure v-else class="flex flex-col gap-2">
-            <div class="flex h-32 items-end gap-2" aria-hidden="true">
-              <div
-                v-for="d in days"
-                :key="d.date"
-                class="flex h-full min-w-0 flex-1 flex-col justify-end"
-                :title="`${d.full}: ${t('dashboard.signInsWeek.day', { success: d.success, failed: d.failed })}`"
-              >
-                <div v-if="d.failed" class="w-full rounded-t-sm bg-red" :style="{ height: `${d.failedPercent}%` }" />
-                <div v-if="d.success" class="w-full bg-primary" :class="d.failed ? '' : 'rounded-t-sm'" :style="{ height: `${d.successPercent}%` }" />
-                <div v-if="!d.total" class="h-px w-full bg-ink/25" />
-              </div>
-            </div>
-            <div class="flex gap-2 text-xs text-ink/65" aria-hidden="true">
-              <span v-for="d in days" :key="d.date" class="min-w-0 flex-1 text-center">{{ d.label }}</span>
-            </div>
-            <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink/65" aria-hidden="true">
-              <span class="flex items-center gap-1.5"><span class="size-2.5 rounded-sm bg-primary" />{{ t('dashboard.signInsWeek.succeeded') }}</span>
-              <span class="flex items-center gap-1.5"><span class="size-2.5 rounded-sm bg-red" />{{ t('dashboard.signInsWeek.failed') }}</span>
-            </div>
-            <!-- The same numbers as text, for screen readers. -->
-            <table class="sr-only">
-              <caption>{{ t('dashboard.signInsWeek.title') }}</caption>
-              <thead>
-                <tr>
-                  <th scope="col">{{ t('dashboard.signInsWeek.date') }}</th>
-                  <th scope="col">{{ t('dashboard.signInsWeek.succeeded') }}</th>
-                  <th scope="col">{{ t('dashboard.signInsWeek.failed') }}</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="d in days" :key="d.date">
-                  <th scope="row">{{ d.full }}</th>
-                  <td>{{ d.success }}</td>
-                  <td>{{ d.failed }}</td>
-                </tr>
-              </tbody>
-            </table>
-          </figure>
+          <BarChart
+            v-else
+            :label="t('dashboard.signInsWeek.title')"
+            :category-label="t('dashboard.signInsWeek.date')"
+            :data="signInDays"
+            :series="signInSeries"
+          />
         </Card>
 
         <Card v-if="summary.recentActivity" :title="t('dashboard.activity.title')" :description="t('dashboard.activity.description')">

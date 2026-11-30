@@ -17,6 +17,7 @@ import {
   Table,
   type TableColumn,
   useNotifications,
+  FileUpload,
 } from '@thekestongroup/ui'
 import { computed, nextTick, onMounted, ref } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
@@ -78,15 +79,12 @@ const newRow = (): Row => ({
 // ── Import from a CSV ───────────────────────────────────────────────────────
 
 const attributeKeys = ref<string[]>([])
-const csvInput = ref<HTMLInputElement>()
 const csvHint = computed(() =>
   t('profiles.csv.headers', { custom: attributeKeys.value.length ? t('profiles.csv.customHint', { keys: attributeKeys.value.join(', ') }) : '' }),
 )
-async function importCsv(event: Event) {
-  const file = (event.target as HTMLInputElement).files?.[0]
+async function importCsv([file]: File[]) {
   if (!file) return
   const { users, ignored } = usersFromCsv(await file.text(), attributeKeys.value)
-  if (csvInput.value) csvInput.value.value = ''
   if (!users.length) return notify({ type: 'error', title: t('addUsers.csv.empty') })
   const imported = users.slice(0, MAX).map((u): Row => ({ ...newRow(), ...u, usernameEdited: !!u.username, domain: u.domain || domains.value[0] || '' }))
   for (const r of imported) if (!r.username) r.username = suggestUsername(org.value?.usernameFormat, r.first, r.last)
@@ -394,8 +392,7 @@ const skippedColumns = computed<TableColumn<BulkResult>[]>(() => [
 
           <div class="flex flex-col gap-1">
             <div>
-              <Button @click="csvInput?.click()">{{ t('addUsers.csv.button') }}</Button>
-              <input ref="csvInput" type="file" accept=".csv,text/csv" class="sr-only" tabindex="-1" aria-hidden="true" @change="importCsv" />
+              <FileUpload :label="t('addUsers.csv.button')" accept=".csv,text/csv" @select="importCsv" />
             </div>
             <p class="text-xs text-ink/65">{{ t('addUsers.csv.help') }} {{ csvHint }}</p>
           </div>

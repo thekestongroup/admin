@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ChevronDown, Eye, Lock, SlidersHorizontal, TriangleAlert } from '@lucide/vue'
+import { Lock, TriangleAlert } from '@lucide/vue'
 import {
   Button,
   type ButtonStatus,
@@ -16,6 +16,7 @@ import {
   Spinner,
   UnsavedChangesBar,
   useNotifications,
+  Collapsible,
 } from '@thekestongroup/ui'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { onBeforeRouteLeave, useRoute } from 'vue-router'
@@ -240,20 +241,11 @@ const outcome = computed(() => {
           <CardSelect v-model="selected" :label="t('passwordPolicy.preset.label')" :options="presetOptions" :columns="4" />
 
           <!-- Customise rules -->
-          <div class="border-t border-ink/10">
-            <button
-              type="button"
-              class="flex w-full items-center gap-2 rounded py-3 text-left text-sm font-bold outline-2 outline-offset-2 outline-transparent hover:bg-ink/4 focus-visible:outline-focus"
-              :aria-expanded="customOpen"
-              aria-controls="custom-rules"
-              @click="customOpen = !customOpen"
-            >
-              <SlidersHorizontal class="size-4 shrink-0" aria-hidden="true" />
+          <Collapsible v-model:open="customOpen" divided>
+            <template #title>
               {{ t('passwordPolicy.custom.title') }}
               <span class="ml-auto min-w-0 truncate text-xs font-normal text-ink/65">{{ summary }}</span>
-              <ChevronDown :class="['size-4 shrink-0 transition-transform motion-reduce:transition-none', customOpen && 'rotate-180']" aria-hidden="true" />
-            </button>
-            <div v-show="customOpen" id="custom-rules" class="flex flex-col gap-4 pb-4">
+            </template>
               <div class="grid gap-4 sm:grid-cols-2">
                 <div class="flex flex-col gap-1 sm:col-span-2">
                   <div class="flex min-h-6 items-center gap-2 text-sm">
@@ -280,8 +272,7 @@ const outcome = computed(() => {
               <p v-if="raised" role="status" class="text-sm text-ink/65">
                 {{ t('passwordPolicy.rules.addUp', { total }) }}
               </p>
-            </div>
-          </div>
+          </Collapsible>
 
           <!-- Banned phrases -->
           <div class="flex flex-wrap items-start justify-between gap-3 border-t border-ink/10 pt-4">
@@ -297,19 +288,7 @@ const outcome = computed(() => {
           </div>
 
           <!-- What people see, and try a password -->
-          <div class="border-t border-ink/10">
-            <button
-              type="button"
-              class="flex w-full items-center gap-2 rounded py-3 text-left text-sm font-bold outline-2 outline-offset-2 outline-transparent hover:bg-ink/4 focus-visible:outline-focus"
-              :aria-expanded="previewOpen"
-              aria-controls="policy-preview"
-              @click="previewOpen = !previewOpen"
-            >
-              <Eye class="size-4 shrink-0" aria-hidden="true" />
-              {{ t('passwordPolicy.preview.title') }}
-              <ChevronDown :class="['ml-auto size-4 shrink-0 transition-transform motion-reduce:transition-none', previewOpen && 'rotate-180']" aria-hidden="true" />
-            </button>
-            <div v-show="previewOpen" id="policy-preview" class="flex flex-col gap-4 pb-2">
+          <Collapsible v-model:open="previewOpen" :title="t('passwordPolicy.preview.title')" divided>
               <Checklist :items="result.items" :aria-label="t('passwordPolicy.preview.checklist')" />
               <InputPassword
                 v-model="attempt"
@@ -325,8 +304,7 @@ const outcome = computed(() => {
               >
                 {{ outcome.text }}
               </p>
-            </div>
-          </div>
+          </Collapsible>
         </div>
       </Card>
 

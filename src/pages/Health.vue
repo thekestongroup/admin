@@ -207,7 +207,7 @@ async function cancelMaintenance(m: Maintenance) {
         <div v-else class="flex flex-col gap-6">
           <article v-for="i in active" :key="i.id" class="flex flex-col gap-3">
             <div class="flex flex-wrap items-center gap-2">
-              <h2 class="text-base font-bold">{{ i.title }}</h2>
+              <h3 class="text-sm font-bold">{{ i.title }}</h3>
               <Badge :color="i.impact === 'outage' ? 'red' : 'yellow'">{{ t(`health.impact.${i.impact}`) }}</Badge>
               <Badge>{{ t(`health.incidentStatus.${i.status}`) }}</Badge>
               <Button v-if="health.canManage" size="sm" class="ml-auto" @click="openIncident(i)">{{ t('health.addUpdate') }}</Button>
@@ -244,7 +244,7 @@ async function cancelMaintenance(m: Maintenance) {
         <div v-else class="flex flex-col gap-6">
           <article v-for="i in recent" :key="i.id" class="flex flex-col gap-2">
             <div class="flex flex-wrap items-center gap-2">
-              <h2 class="text-base font-bold">{{ i.title }}</h2>
+              <h3 class="text-sm font-bold">{{ i.title }}</h3>
               <Badge color="green">{{ t('health.incidentStatus.resolved') }}</Badge>
             </div>
             <p class="text-sm text-ink/65">{{ t('health.affects', { services: serviceList(i.services) }) }}</p>

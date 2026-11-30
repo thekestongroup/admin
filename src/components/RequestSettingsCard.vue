@@ -42,9 +42,8 @@ async function save() {
 </script>
 
 <template>
-  <Card v-if="loaded">
+  <Card v-if="loaded" :title="t('appRequests.settings.title')">
     <div class="flex flex-col gap-4">
-      <h2 class="text-base font-bold">{{ t('appRequests.settings.title') }}</h2>
       <Switch v-model="enabled" :label="t('appRequests.settings.enable')" :description="t('appRequests.settings.enableDescription')" />
       <Select
         v-if="enabled"

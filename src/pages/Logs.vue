@@ -280,7 +280,7 @@ const tabs = computed(() => [
               <template v-else>{{ row.targetName }}</template>
             </span>
           </template>
-          <template #cell-summary="{ row }"><span class="text-ink/80">{{ row.summary }}</span></template>
+          <template #cell-summary="{ row }"><span class="text-ink/65">{{ row.summary }}</span></template>
           <template #empty>
             <EmptyState
               size="sm"

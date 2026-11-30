@@ -60,7 +60,7 @@ const text = (a: SecurityAlert) => {
   const p = { ...a.params, name: a.subjectName, country: country(a.params.country) }
   return te(`securityAlerts.kinds.${a.kind}.text`) ? t(`securityAlerts.kinds.${a.kind}.text`, p) : a.body
 }
-const tone = (s: string) => (s === 'critical' ? 'danger' : s === 'warning' ? 'warning' : 'neutral')
+const tone = (s: string) => (s === 'critical' ? 'red' : s === 'warning' ? 'yellow' : 'basic')
 </script>
 
 <template>
@@ -82,9 +82,9 @@ const tone = (s: string) => (s === 'critical' ? 'danger' : s === 'warning' ? 'wa
         <li v-for="a in items" :key="a.id">
           <Card>
             <div class="flex flex-wrap items-center gap-2">
-              <Badge :variant="tone(a.severity)">{{ t(`securityAlerts.severities.${a.severity}`) }}</Badge>
+              <Badge :color="tone(a.severity)">{{ t(`securityAlerts.severities.${a.severity}`) }}</Badge>
               <span class="font-bold">{{ t(`securityAlerts.kinds.${a.kind}.label`) }}</span>
-              <RelativeTime :date="a.createdAt" class="ml-auto text-sm text-muted-foreground" />
+              <RelativeTime :date="a.createdAt" class="ml-auto text-sm text-ink/65" />
             </div>
             <p class="mt-1 text-sm">{{ text(a) }}</p>
           </Card>

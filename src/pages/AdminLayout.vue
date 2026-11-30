@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { Activity, AppWindow, BellRing, Building2, Globe, ChevronRight, CreditCard, House, Inbox, KeyRound, LifeBuoy, ListChecks, Megaphone, ScrollText, Settings, ShieldCheck, TriangleAlert, Users, UsersRound } from '@lucide/vue'
+import { Activity, AppWindow, BellRing, Building2, Globe, ChevronRight, CreditCard, House, Inbox, KeyRound, LifeBuoy, ListChecks, Megaphone, ScrollText, Settings, ShieldCheck, Users, UsersRound } from '@lucide/vue'
 import {
+  Alert,
   AppShell,
   Button,
   Card,
@@ -8,6 +9,7 @@ import {
   Spinner,
   createNotifications,
   formatDateTime,
+  Link,
   type Notifications,
   type SidebarSection,
 } from '@thekestongroup/ui'
@@ -313,32 +315,25 @@ function accountSettings() {
       </button>
     </template>
     <!-- Using a Keston support account in another organisation. -->
-    <div v-if="me.user.support" class="flex flex-wrap items-center gap-3 border-b border-ink/10 bg-surface-muted px-4 py-3 text-sm sm:px-6" role="status">
-      <LifeBuoy class="size-4 shrink-0 text-blue-fg" aria-hidden="true" />
-      <span class="flex-1">
-        <I18nT :keypath="me.user.expiresAt ? 'layout.supportAccountUntil' : 'layout.supportAccount'" tag="span" scope="global">
-          <template #organisation><span class="font-bold">{{ me.organisation.name }}</span></template>
-          <template v-if="me.user.expiresAt" #until>{{ formatDateTime(me.user.expiresAt) }}</template>
-        </I18nT>
-      </span>
-      <Button size="sm" @click="switchUser()">{{ t('layout.switchAccount') }}</Button>
-    </div>
+    <Alert v-if="me.user.support" appearance="banner" :icon="LifeBuoy">
+      <I18nT :keypath="me.user.expiresAt ? 'layout.supportAccountUntil' : 'layout.supportAccount'" tag="span" scope="global">
+        <template #organisation><span class="font-bold">{{ me.organisation.name }}</span></template>
+        <template v-if="me.user.expiresAt" #until>{{ formatDateTime(me.user.expiresAt) }}</template>
+      </I18nT>
+      <template #actions><Button size="sm" @click="switchUser()">{{ t('layout.switchAccount') }}</Button></template>
+    </Alert>
     <!-- An incident is affecting a service. -->
-    <div
+    <Alert
       v-for="i in activeIncidents"
       :key="i.id"
-      class="flex flex-wrap items-center gap-3 border-b border-ink/10 px-4 py-3 text-sm sm:px-6"
-      :class="i.impact === 'outage' ? 'bg-red/10' : 'bg-yellow/20'"
-      role="status"
+      appearance="banner"
+      :type="i.impact === 'outage' ? 'error' : 'warning'"
     >
-      <TriangleAlert class="size-4 shrink-0" aria-hidden="true" />
-      <span class="flex-1">
-        <span class="font-bold">{{ i.title }}</span>
-        {{ t('health.affects', { services: i.services.map((s) => t(`health.services.${s}`)).join(', ') }) }}
-        · {{ t(`health.incidentStatus.${i.status}`) }}
-      </span>
-      <RouterLink to="/health" class="underline">{{ t('health.bannerLink') }}</RouterLink>
-    </div>
+      <span class="font-bold">{{ i.title }}</span>
+      {{ t('health.affects', { services: i.services.map((s) => t(`health.services.${s}`)).join(', ') }) }}
+      · {{ t(`health.incidentStatus.${i.status}`) }}
+      <template #actions><Link :as="RouterLink" to="/health">{{ t('health.bannerLink') }}</Link></template>
+    </Alert>
     <!-- A new page for each path; pages whose URL carries filters (Logs)
          watch the query themselves, so typing in a filter isn't lost. -->
     <RouterView :key="route.path" />

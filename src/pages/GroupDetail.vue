@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Pencil, Plus, Trash2, TriangleAlert, UsersRound } from '@lucide/vue'
 import {
+  Alert,
   Avatar,
   Breadcrumb,
   Button,
@@ -9,6 +10,7 @@ import {
   CheckboxGroup,
   EmptyState,
   Input,
+  Link,
   PageHeader,
   Select,
   Slideover,
@@ -261,17 +263,16 @@ async function deleteGroup() {
         <div class="flex flex-col gap-4">
           <EmptyState v-if="licenceError" size="sm" :title="t('licences.group.couldntLoad')" :description="licenceError" class="p-0" />
           <template v-else>
-            <div v-if="issues.length" class="flex flex-col gap-2 rounded-lg border border-red p-3" role="alert">
-              <span class="text-sm font-bold text-red-fg">{{ t('licences.group.noSeatsTitle') }}</span>
-              <span class="text-sm">{{ t('licences.group.noSeatsDescription', { products: [...new Set(issues.flatMap((i) => i.products.map(productName)))].join(', ') }) }}</span>
-              <ul class="list-disc pl-5 text-sm">
+            <Alert v-if="issues.length" type="error" :title="t('licences.group.noSeatsTitle')" live>
+              <p>{{ t('licences.group.noSeatsDescription', { products: [...new Set(issues.flatMap((i) => i.products.map(productName)))].join(', ') }) }}</p>
+              <ul class="mt-1 list-disc pl-5">
                 <li v-for="i in issues" :key="i.userId">
-                  <RouterLink :to="`/organisations/${orgId}/users/${i.userId}?tab=licences`" class="underline">
+                  <Link :as="RouterLink" :to="`/organisations/${orgId}/users/${i.userId}?tab=licences`">
                     {{ t('licences.group.noSeatsItem', { name: i.name, products: i.products.map(productName).join(', ') }) }}
-                  </RouterLink>
+                  </Link>
                 </li>
               </ul>
-            </div>
+            </Alert>
             <CheckboxGroup
               v-model="chosenLicences"
               :label="t('licences.group.title')"
