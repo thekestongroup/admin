@@ -17,6 +17,7 @@ import {
   Table,
   type TableColumn,
   useNotifications,
+  FileUpload,
 } from '@thekestongroup/ui'
 import { computed, nextTick, onMounted, ref } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
@@ -78,15 +79,12 @@ const newRow = (): Row => ({
 // ── Import from a CSV ───────────────────────────────────────────────────────
 
 const attributeKeys = ref<string[]>([])
-const csvInput = ref<HTMLInputElement>()
 const csvHint = computed(() =>
   t('profiles.csv.headers', { custom: attributeKeys.value.length ? t('profiles.csv.customHint', { keys: attributeKeys.value.join(', ') }) : '' }),
 )
-async function importCsv(event: Event) {
-  const file = (event.target as HTMLInputElement).files?.[0]
+async function importCsv([file]: File[]) {
   if (!file) return
   const { users, ignored } = usersFromCsv(await file.text(), attributeKeys.value)
-  if (csvInput.value) csvInput.value.value = ''
   if (!users.length) return notify({ type: 'error', title: t('addUsers.csv.empty') })
   const imported = users.slice(0, MAX).map((u): Row => ({ ...newRow(), ...u, usernameEdited: !!u.username, domain: u.domain || domains.value[0] || '' }))
   for (const r of imported) if (!r.username) r.username = suggestUsername(org.value?.usernameFormat, r.first, r.last)
@@ -288,12 +286,12 @@ const skippedColumns = computed<TableColumn<BulkResult>[]>(() => [
     <template v-else-if="results">
       <Card>
         <div class="flex flex-col items-center gap-2 py-2 text-center">
-          <CircleCheck v-if="added.length" class="size-10 text-green" aria-hidden="true" />
-          <TriangleAlert v-else class="size-10 text-red" aria-hidden="true" />
+          <CircleCheck v-if="added.length" class="size-10 text-green-fg" aria-hidden="true" />
+          <TriangleAlert v-else class="size-10 text-red-fg" aria-hidden="true" />
           <h2 ref="heading" tabindex="-1" class="text-xl font-bold outline-none">
             {{ added.length ? t('addUsers.added', { users: plural(added.length) }) : t('addUsers.nobodyAdded') }}
           </h2>
-          <p class="max-w-prose text-sm text-black/65">
+          <p class="max-w-prose text-sm text-ink/65">
             <template v-if="added.length && shared">{{ t('addUsers.signInShared') }}</template>
             <template v-else-if="added.length">
               {{ t('addUsers.giveDetails') }}
@@ -330,7 +328,7 @@ const skippedColumns = computed<TableColumn<BulkResult>[]>(() => [
         <div v-if="step === 0" class="flex flex-col gap-4">
           <div class="flex flex-col gap-1">
             <h2 ref="heading" tabindex="-1" class="text-xl font-bold outline-none">{{ t('addUsers.title') }}</h2>
-            <p class="text-sm text-black/65">{{ t('addUsers.description', { max: MAX }) }}</p>
+            <p class="text-sm text-ink/65">{{ t('addUsers.description', { max: MAX }) }}</p>
           </div>
 
           <!-- A table of fields: the headings once, each field labelled for
@@ -383,7 +381,7 @@ const skippedColumns = computed<TableColumn<BulkResult>[]>(() => [
                   :error-text="r.errors.username"
                   @update:model-value="typedUsername(r, String($event ?? ''))"
                 />
-                <span class="flex h-9.5 items-center text-sm text-black/65" aria-hidden="true">@</span>
+                <span class="flex h-9.5 items-center text-sm text-ink/65" aria-hidden="true">@</span>
                 <Select v-model="r.domain" :label="t('addUsers.fieldFor', { field: t('organisations.columns.domain'), n: i + 1 })" hide-label :options="domainOptions" />
                 <Button variant="ghost" square :aria-label="t('addUsers.removeUserN', { n: i + 1 })" @click="removeRow(r)">
                   <X />
@@ -394,10 +392,9 @@ const skippedColumns = computed<TableColumn<BulkResult>[]>(() => [
 
           <div class="flex flex-col gap-1">
             <div>
-              <Button @click="csvInput?.click()">{{ t('addUsers.csv.button') }}</Button>
-              <input ref="csvInput" type="file" accept=".csv,text/csv" class="sr-only" tabindex="-1" aria-hidden="true" @change="importCsv" />
+              <FileUpload :label="t('addUsers.csv.button')" accept=".csv,text/csv" @select="importCsv" />
             </div>
-            <p class="text-xs text-black/65">{{ t('addUsers.csv.help') }} {{ csvHint }}</p>
+            <p class="text-xs text-ink/65">{{ t('addUsers.csv.help') }} {{ csvHint }}</p>
           </div>
 
           <div class="flex flex-wrap items-center gap-3">
@@ -405,9 +402,9 @@ const skippedColumns = computed<TableColumn<BulkResult>[]>(() => [
               <template #leading><Plus /></template>
               {{ t('addUsers.addAnother') }}
             </Button>
-            <p class="text-sm text-black/65">{{ t('addUsers.toAdd', { users: plural(people.length) }) }}</p>
+            <p class="text-sm text-ink/65">{{ t('addUsers.toAdd', { users: plural(people.length) }) }}</p>
           </div>
-          <p v-if="usersError" class="text-sm text-red" role="alert">{{ usersError }}</p>
+          <p v-if="usersError" class="text-sm text-red-fg" role="alert">{{ usersError }}</p>
 
           <Checkbox
             v-model="autoPassword"
@@ -434,7 +431,7 @@ const skippedColumns = computed<TableColumn<BulkResult>[]>(() => [
         <div v-else class="flex flex-col gap-4">
           <div class="flex flex-col gap-1">
             <h2 ref="heading" tabindex="-1" class="text-xl font-bold outline-none">{{ t('licences.title') }}</h2>
-            <p class="text-sm text-black/65">{{ t('addUsers.licencesDescription', { users: plural(people.length) }) }}</p>
+            <p class="text-sm text-ink/65">{{ t('addUsers.licencesDescription', { users: plural(people.length) }) }}</p>
           </div>
           <EmptyState v-if="!products?.length" size="sm" :title="t('licences.none')" class="p-0" />
           <CheckboxGroup
@@ -444,10 +441,10 @@ const skippedColumns = computed<TableColumn<BulkResult>[]>(() => [
             hide-label
             :options="products.map((p) => licenceOption(t, p))"
           />
-          <p v-for="p in short" :key="p.id" class="text-sm text-black/65">
+          <p v-for="p in short" :key="p.id" class="text-sm text-ink/65">
             {{ t('licences.notEnough', { name: p.name, available: p.available, users: people.length }) }}
           </p>
-          <p v-if="usersError" class="text-sm text-red" role="alert">{{ usersError }}</p>
+          <p v-if="usersError" class="text-sm text-red-fg" role="alert">{{ usersError }}</p>
         </div>
 
         <div class="flex items-center justify-between gap-2">

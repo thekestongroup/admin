@@ -89,7 +89,7 @@ const columns = computed<TableColumn<Organisation>[]>(() => [
       <div class="flex items-start justify-between gap-4 sm:gap-6">
         <div class="flex min-w-0 flex-col gap-0.5">
           <p :id="verificationLabelId" class="text-sm font-bold">{{ t('organisations.requireVerification.title') }}</p>
-          <p class="text-sm text-black/65">{{ t('organisations.requireVerification.description') }}</p>
+          <p class="text-sm text-ink/65">{{ t('organisations.requireVerification.description') }}</p>
         </div>
         <Switch
           v-model="requireVerification"

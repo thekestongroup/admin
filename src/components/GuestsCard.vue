@@ -161,13 +161,13 @@ function actions(g: Guest): MenuItem[] {
       <template #cell-name="{ row }">
         <span>{{ row.name }}</span>
         <Badge size="sm" color="blue" class="ml-1">{{ t('guests.badge') }}</Badge>
-        <div class="text-xs text-black/65">{{ row.email }}</div>
+        <div class="text-xs text-ink/65">{{ row.email }}</div>
       </template>
       <template #cell-from="{ row }">{{ row.homeOrganisationName }}</template>
       <template #cell-access="{ row }">
-        <span v-if="row.status === 'pending'" class="text-black/65">{{ t('guests.invitedBy', { name: row.invitedByName }) }}</span>
+        <span v-if="row.status === 'pending'" class="text-ink/65">{{ t('guests.invitedBy', { name: row.invitedByName }) }}</span>
         <span v-else-if="row.roles.length">{{ row.roles.map(roleName).join(', ') }}</span>
-        <span v-else class="text-black/65">{{ t('guests.noRoles') }}</span>
+        <span v-else class="text-ink/65">{{ t('guests.noRoles') }}</span>
       </template>
       <template #cell-status="{ row }">
         <Badge v-if="row.status === 'pending'" size="sm" color="yellow">{{ t('guests.pending') }}</Badge>

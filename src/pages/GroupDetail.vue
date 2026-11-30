@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Pencil, Plus, Trash2, TriangleAlert, UsersRound } from '@lucide/vue'
 import {
+  Alert,
   Avatar,
   Breadcrumb,
   Button,
@@ -9,6 +10,7 @@ import {
   CheckboxGroup,
   EmptyState,
   Input,
+  Link,
   PageHeader,
   Select,
   Slideover,
@@ -242,12 +244,12 @@ async function deleteGroup() {
             :title="t('groupDetail.noUsers')"
             class="p-0"
           />
-          <ul v-else class="flex flex-col divide-y divide-black/10">
+          <ul v-else class="flex flex-col divide-y divide-ink/10">
             <li v-for="m in members" :key="m.id" class="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
               <Avatar :user="{ name: m.name, avatar: m.avatar }" size="sm" decorative />
               <span class="flex min-w-0 flex-1 flex-col">
                 <span class="truncate text-sm font-bold">{{ m.name }}</span>
-                <span class="truncate text-xs text-black/65">{{ m.email }}</span>
+                <span class="truncate text-xs text-ink/65">{{ m.email }}</span>
               </span>
               <Button v-if="canChangeMembers" size="sm" variant="ghost" :status="removing === m.id ? 'loading' : 'idle'" @click="remove(m)">
                 {{ t('common.remove') }}<span class="sr-only"> {{ m.name }}</span>
@@ -261,17 +263,16 @@ async function deleteGroup() {
         <div class="flex flex-col gap-4">
           <EmptyState v-if="licenceError" size="sm" :title="t('licences.group.couldntLoad')" :description="licenceError" class="p-0" />
           <template v-else>
-            <div v-if="issues.length" class="flex flex-col gap-2 rounded-lg border border-red p-3" role="alert">
-              <span class="text-sm font-bold text-red">{{ t('licences.group.noSeatsTitle') }}</span>
-              <span class="text-sm">{{ t('licences.group.noSeatsDescription', { products: [...new Set(issues.flatMap((i) => i.products.map(productName)))].join(', ') }) }}</span>
-              <ul class="list-disc pl-5 text-sm">
+            <Alert v-if="issues.length" type="error" :title="t('licences.group.noSeatsTitle')" live>
+              <p>{{ t('licences.group.noSeatsDescription', { products: [...new Set(issues.flatMap((i) => i.products.map(productName)))].join(', ') }) }}</p>
+              <ul class="mt-1 list-disc pl-5">
                 <li v-for="i in issues" :key="i.userId">
-                  <RouterLink :to="`/organisations/${orgId}/users/${i.userId}?tab=licences`" class="underline">
+                  <Link :as="RouterLink" :to="`/organisations/${orgId}/users/${i.userId}?tab=licences`">
                     {{ t('licences.group.noSeatsItem', { name: i.name, products: i.products.map(productName).join(', ') }) }}
-                  </RouterLink>
+                  </Link>
                 </li>
               </ul>
-            </div>
+            </Alert>
             <CheckboxGroup
               v-model="chosenLicences"
               :label="t('licences.group.title')"
@@ -299,10 +300,10 @@ async function deleteGroup() {
         :description="t('groupDetail.permissionsDescription', { name: group.name })"
       >
         <div class="flex flex-col gap-4">
-          <p v-if="!has('permissions.assign')" class="text-sm text-black/65">
+          <p v-if="!has('permissions.assign')" class="text-sm text-ink/65">
             {{ t('groupDetail.needGive') }}
           </p>
-          <p v-else-if="!coversGroup" class="text-sm text-black/65">
+          <p v-else-if="!coversGroup" class="text-sm text-ink/65">
             {{ t('groupDetail.cantCover') }}
           </p>
           <CheckboxGroup v-model="chosen" :label="t('groupDetail.permissions')" hide-label :options="permissionOptions" />

@@ -60,14 +60,14 @@ const all = computed(() => ({ path: `/organisations/${props.orgId}/logs`, query:
 <template>
   <Card :title="t('recentActivity.title')" :description="t('recentActivity.description')">
     <Spinner v-if="loading" :label="t('common.loading')" />
-    <p v-else-if="error" class="text-sm text-black/65">{{ t('recentActivity.couldntLoad') }}</p>
-    <p v-else-if="!items.length" class="text-sm text-black/65">{{ t('recentActivity.nothing') }}</p>
-    <ul v-else class="flex flex-col divide-y divide-black/10">
+    <p v-else-if="error" class="text-sm text-ink/65">{{ t('recentActivity.couldntLoad') }}</p>
+    <p v-else-if="!items.length" class="text-sm text-ink/65">{{ t('recentActivity.nothing') }}</p>
+    <ul v-else class="flex flex-col divide-y divide-ink/10">
       <li v-for="i in items" :key="i.key" class="flex flex-wrap items-baseline gap-x-3 gap-y-1 py-2 text-sm">
         <span class="font-bold">{{ i.title }}</span>
         <Badge v-if="i.failed" color="red" size="sm">{{ i.failed }}</Badge>
-        <span v-if="i.detail" class="min-w-0 flex-1 text-black/65">{{ i.detail }}</span>
-        <RelativeTime :date="i.at" class="ml-auto whitespace-nowrap text-black/65" />
+        <span v-if="i.detail" class="min-w-0 flex-1 text-ink/65">{{ i.detail }}</span>
+        <RelativeTime :date="i.at" class="ml-auto whitespace-nowrap text-ink/65" />
       </li>
     </ul>
     <div class="mt-4">

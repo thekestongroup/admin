@@ -191,7 +191,7 @@ async function cancelMaintenance(m: Maintenance) {
     <Card v-else-if="loadError"><EmptyState :title="t('health.couldntLoad')" :description="loadError" /></Card>
     <template v-else-if="health">
       <Card :title="t('health.servicesTitle')">
-        <ul class="flex flex-col divide-y divide-black/10">
+        <ul class="flex flex-col divide-y divide-ink/10">
           <li v-for="s in health.services" :key="s.id" class="flex items-center gap-3 py-2 text-sm first:pt-0 last:pb-0">
             <component :is="stateIcon[s.status]" class="size-5 shrink-0" aria-hidden="true" />
             <span class="min-w-0 flex-1 font-bold">{{ serviceName(s.id) }}</span>
@@ -202,21 +202,21 @@ async function cancelMaintenance(m: Maintenance) {
 
       <Card :title="t('health.activeTitle')">
         <p v-if="!active.length" class="flex items-center gap-2 text-sm" role="status">
-          <CircleCheck class="size-5 shrink-0 text-green" aria-hidden="true" />{{ t('health.noActive') }}
+          <CircleCheck class="size-5 shrink-0 text-green-fg" aria-hidden="true" />{{ t('health.noActive') }}
         </p>
         <div v-else class="flex flex-col gap-6">
           <article v-for="i in active" :key="i.id" class="flex flex-col gap-3">
             <div class="flex flex-wrap items-center gap-2">
-              <h2 class="text-base font-bold">{{ i.title }}</h2>
+              <h3 class="text-sm font-bold">{{ i.title }}</h3>
               <Badge :color="i.impact === 'outage' ? 'red' : 'yellow'">{{ t(`health.impact.${i.impact}`) }}</Badge>
               <Badge>{{ t(`health.incidentStatus.${i.status}`) }}</Badge>
               <Button v-if="health.canManage" size="sm" class="ml-auto" @click="openIncident(i)">{{ t('health.addUpdate') }}</Button>
             </div>
-            <p class="text-sm text-black/65">{{ t('health.affects', { services: serviceList(i.services) }) }}</p>
-            <ol class="flex flex-col gap-2 border-l-2 border-black/15 pl-4">
+            <p class="text-sm text-ink/65">{{ t('health.affects', { services: serviceList(i.services) }) }}</p>
+            <ol class="flex flex-col gap-2 border-l-2 border-ink/10 pl-4">
               <li v-for="u in i.updates" :key="u.id" class="text-sm">
                 <span class="font-bold">{{ t(`health.incidentStatus.${u.status}`) }}</span>
-                <span class="text-black/65"> · {{ formatDateTime(u.createdAt) }}</span>
+                <span class="text-ink/65"> · {{ formatDateTime(u.createdAt) }}</span>
                 <p class="whitespace-pre-line">{{ u.message }}</p>
               </li>
             </ol>
@@ -225,13 +225,13 @@ async function cancelMaintenance(m: Maintenance) {
       </Card>
 
       <Card :title="t('health.maintenanceTitle')">
-        <p v-if="!health.maintenance.length" class="text-sm text-black/65">{{ t('health.noMaintenance') }}</p>
-        <ul v-else class="flex flex-col divide-y divide-black/10">
+        <p v-if="!health.maintenance.length" class="text-sm text-ink/65">{{ t('health.noMaintenance') }}</p>
+        <ul v-else class="flex flex-col divide-y divide-ink/10">
           <li v-for="m in health.maintenance" :key="m.id" class="flex flex-wrap items-start gap-3 py-3 text-sm first:pt-0 last:pb-0">
             <div class="min-w-0 flex-1">
               <p class="font-bold">{{ m.title }}</p>
-              <p class="text-black/65">{{ t('health.window', { from: formatDateTime(m.startsAt), to: formatDateTime(m.endsAt) }) }}</p>
-              <p class="text-black/65">{{ t('health.affects', { services: serviceList(m.services) }) }}</p>
+              <p class="text-ink/65">{{ t('health.window', { from: formatDateTime(m.startsAt), to: formatDateTime(m.endsAt) }) }}</p>
+              <p class="text-ink/65">{{ t('health.affects', { services: serviceList(m.services) }) }}</p>
               <p v-if="m.description" class="mt-1 whitespace-pre-line">{{ m.description }}</p>
             </div>
             <Button v-if="health.canManage" size="sm" @click="cancelMaintenance(m)">{{ t('health.cancelMaintenance') }}</Button>
@@ -240,18 +240,18 @@ async function cancelMaintenance(m: Maintenance) {
       </Card>
 
       <Card :title="t('health.recentTitle')" :description="t('health.recentDescription')">
-        <p v-if="!recent.length" class="text-sm text-black/65">{{ t('health.noRecent') }}</p>
+        <p v-if="!recent.length" class="text-sm text-ink/65">{{ t('health.noRecent') }}</p>
         <div v-else class="flex flex-col gap-6">
           <article v-for="i in recent" :key="i.id" class="flex flex-col gap-2">
             <div class="flex flex-wrap items-center gap-2">
-              <h2 class="text-base font-bold">{{ i.title }}</h2>
+              <h3 class="text-sm font-bold">{{ i.title }}</h3>
               <Badge color="green">{{ t('health.incidentStatus.resolved') }}</Badge>
             </div>
-            <p class="text-sm text-black/65">{{ t('health.affects', { services: serviceList(i.services) }) }}</p>
-            <ol class="flex flex-col gap-2 border-l-2 border-black/15 pl-4">
+            <p class="text-sm text-ink/65">{{ t('health.affects', { services: serviceList(i.services) }) }}</p>
+            <ol class="flex flex-col gap-2 border-l-2 border-ink/10 pl-4">
               <li v-for="u in i.updates" :key="u.id" class="text-sm">
                 <span class="font-bold">{{ t(`health.incidentStatus.${u.status}`) }}</span>
-                <span class="text-black/65"> · {{ formatDateTime(u.createdAt) }}</span>
+                <span class="text-ink/65"> · {{ formatDateTime(u.createdAt) }}</span>
                 <p class="whitespace-pre-line">{{ u.message }}</p>
               </li>
             </ol>

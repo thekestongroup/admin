@@ -134,7 +134,7 @@ const count = computed(() => t('deleted.selected', selected.value.length))
           :row-label="(row: DeletedUser) => t('users.select', { name: row.name })"
         >
           <template #cell-deletedAt="{ row }">
-            {{ formatDate(row.deletedAt) }}<span v-if="row.deletedByName" class="text-black/65"> {{ t('deleted.by', { name: row.deletedByName }) }}</span>
+            {{ formatDate(row.deletedAt) }}<span v-if="row.deletedByName" class="text-ink/65"> {{ t('deleted.by', { name: row.deletedByName }) }}</span>
           </template>
           <template #cell-purgeAfter="{ row }">{{ formatDate(row.purgeAfter) }}</template>
           <template #cell-actions="{ row }">

@@ -241,9 +241,9 @@ async function copyPassword(password: string) {
     <template v-if="added" #body>
       <div class="flex flex-col gap-6">
         <div class="flex flex-col items-center gap-2 text-center">
-          <CircleCheck class="size-10 text-green" aria-hidden="true" />
+          <CircleCheck class="size-10 text-green-fg" aria-hidden="true" />
           <h2 ref="heading" tabindex="-1" class="text-xl font-bold outline-none">{{ t('addUser.added', { name: added.name }) }}</h2>
-          <p class="text-sm text-black/65">
+          <p class="text-sm text-ink/65">
             <template v-if="added.password">{{ t('addUser.giveDetails') }}</template>
             <template v-else>{{ t('addUser.signInWithSet') }}</template>
           </p>
@@ -259,7 +259,7 @@ async function copyPassword(password: string) {
             {{ t('addUser.copyPassword') }}
           </Button>
         </div>
-        <p v-if="added.mustChange" class="text-sm text-black/65">{{ t('addUser.willChoose') }}</p>
+        <p v-if="added.mustChange" class="text-sm text-ink/65">{{ t('addUser.willChoose') }}</p>
       </div>
     </template>
 
@@ -283,7 +283,7 @@ async function copyPassword(password: string) {
             :error-text="errors.username"
             @update:model-value="typedUsername(String($event ?? ''))"
           >
-            <template #trailing><span v-if="domainOptions.length < 2" class="text-sm text-black/65">@{{ org?.domain }}</span></template>
+            <template #trailing><span v-if="domainOptions.length < 2" class="text-sm text-ink/65">@{{ org?.domain }}</span></template>
           </Input>
           <Select v-if="domainOptions.length > 1" :model-value="form.domain || org?.domain" :label="t('addUser.domain')" :options="domainOptions" @update:model-value="form.domain = String($event ?? '')" />
           <RolesField
@@ -317,7 +317,7 @@ async function copyPassword(password: string) {
         <div v-else-if="stepKey === 'work'" class="flex flex-col gap-4">
           <div class="flex flex-col gap-1">
             <h2 ref="heading" tabindex="-1" class="font-bold outline-none">{{ t('addUser.steps.work') }}</h2>
-            <p class="text-sm text-black/65">{{ t('profiles.addStepDescription') }}</p>
+            <p class="text-sm text-ink/65">{{ t('profiles.addStepDescription') }}</p>
           </div>
           <Input v-model="form.work.jobTitle" :label="t('profiles.fields.jobTitle')" :error-text="errors.jobTitle" />
           <Input v-model="form.work.department" :label="t('profiles.fields.department')" :error-text="errors.department" />
@@ -344,7 +344,7 @@ async function copyPassword(password: string) {
         <div v-else class="flex flex-col gap-4">
           <div class="flex flex-col gap-1">
             <h2 ref="heading" tabindex="-1" class="font-bold outline-none">{{ t('licences.title') }}</h2>
-            <p class="text-sm text-black/65">{{ t('addUser.licencesDescription', { name: fullName || t('addUser.thisUser') }) }}</p>
+            <p class="text-sm text-ink/65">{{ t('addUser.licencesDescription', { name: fullName || t('addUser.thisUser') }) }}</p>
           </div>
           <EmptyState v-if="productsError" size="sm" :title="t('licences.couldntLoad')" :description="productsError" class="p-0" />
           <div v-else-if="!products" class="flex justify-center py-6"><Spinner :label="t('common.loading')" /></div>
@@ -356,7 +356,7 @@ async function copyPassword(password: string) {
             hide-label
             :options="products.map((p) => licenceOption(t, p))"
           />
-          <p v-if="errors.licences" class="text-sm text-red">{{ errors.licences }}</p>
+          <p v-if="errors.licences" class="text-sm text-red-fg">{{ errors.licences }}</p>
         </div>
 
         <button type="submit" class="hidden" tabindex="-1" aria-hidden="true" />

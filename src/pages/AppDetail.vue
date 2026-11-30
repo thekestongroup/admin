@@ -311,7 +311,7 @@ async function setRetired(retire: boolean) {
 
       <Card v-if="secret" :title="t('ownApp.details.clientSecret')" :description="t('ownApp.secretDescription')">
         <div class="flex items-center gap-2">
-          <code class="min-w-0 flex-1 truncate rounded border border-black/15 bg-black/5 px-3 py-2 font-mono text-sm">{{ secret }}</code>
+          <code class="min-w-0 flex-1 truncate rounded border border-ink/10 bg-ink/5 px-3 py-2 font-mono text-sm">{{ secret }}</code>
           <Button @click="copy(secret!, t('ownApp.secret'))">
             <template #leading><Copy /></template>
             {{ t('common.copy') }}
@@ -328,7 +328,7 @@ async function setRetired(retire: boolean) {
           <div class="flex flex-col gap-6">
             <Card :title="t('apps.overview.details')">
               <SummaryList :items="overview" />
-              <p v-if="app.kestonWide && app.managedBy === 'deployment'" class="mt-3 text-sm text-black/65">
+              <p v-if="app.kestonWide && app.managedBy === 'deployment'" class="mt-3 text-sm text-ink/65">
                 {{ t('apps.managedByDeploymentDescription') }}
               </p>
             </Card>
@@ -343,14 +343,14 @@ async function setRetired(retire: boolean) {
                 class="max-w-sm"
                 @update:model-value="changeDefault(String($event ?? UNSET))"
               />
-              <p class="mt-3 text-sm text-black/65">{{ t('apps.overview.ruleCount', app.ruleCount) }}</p>
+              <p class="mt-3 text-sm text-ink/65">{{ t('apps.overview.ruleCount', app.ruleCount) }}</p>
             </Card>
           </div>
         </template>
 
         <template #access>
           <div class="flex flex-col gap-4">
-            <p class="text-sm text-black/65">
+            <p class="text-sm text-ink/65">
               {{ app.defaultMode ? t('apps.access.defaultIs', { mode: t(`apps.mode.${app.defaultMode}`) }) : app.fallback ? t('apps.access.defaultIs', { mode: t(`apps.mode.${app.fallback}`) }) : t('apps.access.defaultNotSet') }}.
               {{ t('apps.access.defaultChange') }} {{ t('apps.access.precedence') }}
             </p>
@@ -392,7 +392,7 @@ async function setRetired(retire: boolean) {
             </Card>
 
             <Card v-if="keston" :title="keston.retired ? t('apps.settings.restore') : t('apps.settings.retire')">
-              <p class="text-sm text-black/65">{{ keston.retired ? t('apps.retiredDescription') : t('apps.settings.retireDescription') }}</p>
+              <p class="text-sm text-ink/65">{{ keston.retired ? t('apps.retiredDescription') : t('apps.settings.retireDescription') }}</p>
               <template #footer>
                 <Button v-if="keston.retired" :status="retireStatus" @click="setRetired(false)">
                   <template #leading><Undo2 /></template>

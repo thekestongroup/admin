@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { Building2, ChevronRight, Search } from '@lucide/vue'
-import { Badge, Button, type ButtonStatus, EmptyState, Slideover, Spinner, useNotifications } from '@thekestongroup/ui'
-import { ref, watch } from 'vue'
+import { Building2, Search } from '@lucide/vue'
+import { ActionList, type ActionListItem, Badge, Button, type ButtonStatus, EmptyState, Slideover, Spinner, useNotifications } from '@thekestongroup/ui'
+import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { api, type MyOrganisation } from '../lib/api'
 import { useI18n } from 'vue-i18n'
@@ -49,6 +49,24 @@ watch(open, (o) => {
   }
 })
 
+// One row per organisation (the key is where it goes), then "Browse all".
+const BROWSE_ALL = '/organisations'
+const pathOf = (o: MyOrganisation) => `/organisations/${o.id}`
+const byPath = (path: string) => list.value.find((o) => pathOf(o) === path)
+const items = computed<ActionListItem[]>(() => [
+  ...list.value.map((o) => ({
+    key: pathOf(o),
+    label: o.name,
+    description: o.canManage ? o.domain : t('switcher.noAccess'),
+    icon: Building2,
+    disabled: !o.canManage,
+    current: o.id === props.currentId
+  })),
+  ...(canBrowseAll.value
+    ? [{ key: BROWSE_ALL, label: t('switcher.browseAll'), description: t('switcher.browseAllDescription'), icon: Search }]
+    : [])
+])
+
 function go(to: string) {
   open.value = false
   router.push(to)
@@ -80,48 +98,24 @@ async function leave() {
       <EmptyState v-else-if="error" size="sm" :icon="Building2" :title="t('switcher.couldntLoad')" :description="error" />
       <!-- Leaving, confirmed -->
       <div v-else-if="leaving" class="flex flex-col gap-4">
-        <h3 class="text-base font-bold">{{ t('switcher.leaveTitle', { name: leaving.name }) }}</h3>
+        <h3 class="text-sm font-bold">{{ t('switcher.leaveTitle', { name: leaving.name }) }}</h3>
         <p class="text-sm">{{ t('switcher.leaveDescription', { name: leaving.name }) }}</p>
         <div class="flex gap-2">
           <Button :disabled="leaveStatus !== 'idle'" @click="leaving = undefined">{{ t('common.cancel') }}</Button>
           <Button variant="danger" :status="leaveStatus" @click="leave">{{ t('switcher.leaveConfirm') }}</Button>
         </div>
       </div>
-      <ul v-else class="flex flex-col gap-2">
-        <li v-for="o in list" :key="o.id" class="flex items-center gap-2">
-          <button
-            type="button"
-            class="flex min-w-0 flex-1 items-center gap-3 rounded-lg border border-black/10 bg-surface p-3 text-left shadow-xs hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2"
-            :aria-current="o.id === currentId ? 'true' : undefined"
-            :disabled="!o.canManage"
-            :class="{ 'opacity-60': !o.canManage }"
-            @click="go(`/organisations/${o.id}`)"
-          >
-            <Building2 class="size-5 shrink-0" aria-hidden="true" />
-            <span class="flex min-w-0 flex-1 flex-col">
-              <span class="truncate font-bold">{{ o.name }}</span>
-              <span class="truncate text-xs text-black/65">{{ o.canManage ? o.domain : t('switcher.noAccess') }}</span>
-            </span>
-            <Badge size="sm" :color="o.home ? 'primary' : 'blue'">{{ o.home ? t('switcher.home') : t('switcher.guest') }}</Badge>
-            <Badge v-if="o.id === currentId" size="sm" color="green">{{ t('switcher.current') }}</Badge>
-          </button>
-          <Button v-if="o.guestId" size="sm" @click="leaving = o">{{ t('switcher.leave') }}</Button>
-        </li>
-        <li v-if="canBrowseAll">
-          <button
-            type="button"
-            class="flex w-full items-center gap-3 rounded-lg border border-dashed border-black/30 p-3 text-left hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-offset-2"
-            @click="go('/organisations')"
-          >
-            <Search class="size-5 shrink-0" aria-hidden="true" />
-            <span class="flex min-w-0 flex-1 flex-col">
-              <span class="font-bold">{{ t('switcher.browseAll') }}</span>
-              <span class="text-xs text-black/65">{{ t('switcher.browseAllDescription') }}</span>
-            </span>
-            <ChevronRight class="size-4 shrink-0" aria-hidden="true" />
-          </button>
-        </li>
-      </ul>
+      <ActionList v-else :label="t('switcher.title')" :items="items" @select="(item) => go(item.key!)">
+        <template #badges="{ item }">
+          <template v-if="item.key !== BROWSE_ALL">
+            <Badge size="sm" :color="byPath(item.key!)?.home ? 'primary' : 'blue'">{{ byPath(item.key!)?.home ? t('switcher.home') : t('switcher.guest') }}</Badge>
+            <Badge v-if="item.current" size="sm" color="green">{{ t('switcher.current') }}</Badge>
+          </template>
+        </template>
+        <template #after="{ item }">
+          <Button v-if="byPath(item.key!)?.guestId" size="sm" @click="leaving = byPath(item.key!)">{{ t('switcher.leave') }}</Button>
+        </template>
+      </ActionList>
     </template>
   </Slideover>
 </template>

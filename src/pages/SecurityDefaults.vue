@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { CircleCheck, Circle, ShieldCheck, TriangleAlert } from '@lucide/vue'
-import { Badge, Button, Card, EmptyState, PageHeader, Spinner, useNotifications } from '@thekestongroup/ui'
+import { Badge, Button, Card, Checkbox, EmptyState, Link, PageHeader, Progress, Spinner, useNotifications } from '@thekestongroup/ui'
 import { computed, onMounted, ref } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -72,7 +72,11 @@ async function markReviewed() {
   }
 }
 
-const scoreTone = computed(() => ((state.value?.score ?? 0) >= 80 ? 'text-green-700' : (state.value?.score ?? 0) >= 50 ? 'text-amber-700' : 'text-red-700'))
+const scoreTone = computed(() => ((state.value?.score ?? 0) >= 80 ? 'text-green-fg' : (state.value?.score ?? 0) >= 50 ? 'text-yellow-fg' : 'text-red-fg'))
+
+function toggle(id: string, on: boolean) {
+  selected.value = on ? [...selected.value, id] : selected.value.filter((x) => x !== id)
+}
 </script>
 
 <template>
@@ -88,46 +92,44 @@ const scoreTone = computed(() => ((state.value?.score ?? 0) >= 80 ? 'text-green-
       <Card>
         <div class="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <p class="text-sm text-muted-foreground">{{ t('securityDefaults.score') }}</p>
-            <p class="text-4xl font-semibold" :class="scoreTone" data-testid="score">{{ state.score }}%</p>
-            <p class="text-sm text-muted-foreground">{{ t('securityDefaults.scoreDescription', { done: state.done, total: state.total }) }}</p>
+            <p class="text-sm text-ink/65">{{ t('securityDefaults.score') }}</p>
+            <p class="text-4xl font-bold" :class="scoreTone" data-testid="score">{{ state.score }}%</p>
+            <p class="text-sm text-ink/65">{{ t('securityDefaults.scoreDescription', { done: state.done, total: state.total }) }}</p>
           </div>
           <Button :disabled="!selected.length || busy" @click="apply(selected)">
             {{ t('securityDefaults.applySelected', { count: selected.length }) }}
           </Button>
         </div>
-        <div class="mt-3 h-2 overflow-hidden rounded bg-muted" role="progressbar" :aria-valuenow="state.score" aria-valuemin="0" aria-valuemax="100" :aria-label="t('securityDefaults.score')">
-          <div class="h-full bg-primary" :style="{ width: state.score + '%' }" />
-        </div>
+        <Progress :value="state.score" :label="t('securityDefaults.score')" class="mt-3" />
       </Card>
 
       <ul class="flex flex-col gap-3">
         <li v-for="item in state.items" :key="item.id">
           <Card>
             <div class="flex items-start gap-3">
-              <input
+              <Checkbox
                 v-if="item.canApply && !item.done"
-                v-model="selected"
-                type="checkbox"
-                class="mt-1 size-4"
-                :value="item.id"
-                :aria-label="t('securityDefaults.select', { name: t(`securityDefaults.items.${item.id}.title`) })"
+                :model-value="selected.includes(item.id)"
+                :label="t('securityDefaults.select', { name: t(`securityDefaults.items.${item.id}.title`) })"
+                hide-label
+                class="mt-0.5"
+                @update:model-value="toggle(item.id, $event === true)"
               />
-              <component :is="item.done ? CircleCheck : Circle" v-else class="mt-0.5 size-5 shrink-0" :class="item.done ? 'text-green-600' : 'text-muted-foreground'" aria-hidden="true" />
+              <component :is="item.done ? CircleCheck : Circle" v-else class="mt-0.5 size-5 shrink-0" :class="item.done ? 'text-green-fg' : 'text-ink/65'" aria-hidden="true" />
               <div class="min-w-0 flex-1">
                 <div class="flex flex-wrap items-center gap-2">
-                  <h2 class="font-medium">{{ t(`securityDefaults.items.${item.id}.title`) }}</h2>
-                  <Badge :variant="item.done ? 'success' : 'warning'">{{ item.done ? t('securityDefaults.done') : t('securityDefaults.notDone') }}</Badge>
-                  <span class="text-xs text-muted-foreground">{{ t('securityDefaults.points', { count: item.weight }) }}</span>
+                  <h2 class="text-base font-bold">{{ t(`securityDefaults.items.${item.id}.title`) }}</h2>
+                  <Badge :color="item.done ? 'green' : 'yellow'">{{ item.done ? t('securityDefaults.done') : t('securityDefaults.notDone') }}</Badge>
+                  <span class="text-xs text-ink/65">{{ t('securityDefaults.points', { count: item.weight }) }}</span>
                 </div>
-                <p class="mt-1 text-sm text-muted-foreground">{{ t(`securityDefaults.items.${item.id}.why`) }}</p>
+                <p class="mt-1 text-sm text-ink/65">{{ t(`securityDefaults.items.${item.id}.why`) }}</p>
                 <p v-if="!item.done && item.detail?.missing" class="mt-1 text-sm">
                   {{ t('securityDefaults.missing', { count: item.detail.missing }) }}
                 </p>
               </div>
               <div v-if="!item.done" class="flex shrink-0 flex-col items-end gap-2">
                 <Button v-if="item.canApply" size="sm" :disabled="busy" @click="apply([item.id])">{{ t('securityDefaults.apply') }}</Button>
-                <RouterLink v-else class="text-sm text-primary underline" :to="linkTo(item)">{{ t('securityDefaults.howToFix') }}</RouterLink>
+                <Link v-else :as="RouterLink" :to="linkTo(item)" class="text-sm">{{ t('securityDefaults.howToFix') }}</Link>
                 <Button v-if="item.canMark" size="sm" variant="basic" :disabled="busy" @click="markReviewed">{{ t('securityDefaults.markReviewed') }}</Button>
               </div>
             </div>

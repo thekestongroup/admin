@@ -20,6 +20,7 @@ import {
   SummaryList,
   formatDate,
   useNotifications,
+  FileUpload,
 } from '@thekestongroup/ui'
 import { computed, nextTick, onMounted, reactive, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
@@ -172,7 +173,6 @@ const formErrors = reactive<Record<string, string | undefined>>({})
 const saveStatus = ref<ButtonStatus>('idle')
 const pictureBusy = ref(false)
 const pictureError = ref<string>()
-const fileInput = ref<HTMLInputElement>()
 
 function startEdit() {
   const a = user.value!
@@ -204,8 +204,7 @@ async function save() {
   }
 }
 
-async function upload(event: Event) {
-  const file = (event.target as HTMLInputElement).files?.[0]
+async function upload([file]: File[]) {
   if (!file) return
   pictureBusy.value = true
   pictureError.value = undefined
@@ -215,7 +214,6 @@ async function upload(event: Event) {
     pictureError.value = message(e)
   } finally {
     pictureBusy.value = false
-    if (fileInput.value) fileInput.value.value = ''
   }
 }
 
@@ -418,11 +416,11 @@ async function toggle() {
                   <Badge v-else color="yellow">{{ t('userDetail.off') }}</Badge>
                 </template>
                 <div class="flex flex-col gap-3">
-                  <p v-if="user.mfa" class="text-sm text-black/65">
+                  <p v-if="user.mfa" class="text-sm text-ink/65">
                     {{ user.passkeys ? t('userDetail.mfaWithPasskey', { count: passkeyCount }) : t('userDetail.mfaWithApp') }}
                     {{ t('userDetail.mfaLost') }}
                   </p>
-                  <p v-else class="text-sm text-black/65">
+                  <p v-else class="text-sm text-ink/65">
                     {{ t('userDetail.mfaPasswordOnly') }}
                   </p>
                   <div v-if="user.mfa && can('users.mfa')" class="flex flex-wrap gap-2">
@@ -464,14 +462,14 @@ async function toggle() {
                       <Badge size="sm" color="primary">{{ p.label }}</Badge>
                     </li>
                   </ul>
-                  <p v-else class="text-sm text-black/65">{{ t('userDetail.noPermissions') }}</p>
+                  <p v-else class="text-sm text-ink/65">{{ t('userDetail.noPermissions') }}</p>
                   <div class="flex flex-col gap-3">
                     <p class="text-sm font-bold">{{ t('nav.groups') }}</p>
-                    <ul v-if="user.groups.length" class="flex flex-col divide-y divide-black/10">
+                    <ul v-if="user.groups.length" class="flex flex-col divide-y divide-ink/10">
                       <li v-for="g in user.groups" :key="g.id" class="flex items-center gap-3 py-2 first:pt-0 last:pb-0">
                         <span class="flex min-w-0 flex-1 flex-col">
                           <Link :as="RouterLink" :to="`/organisations/${orgId}/groups/${g.id}`" class="truncate text-sm">{{ g.name }}</Link>
-                          <span class="text-xs text-black/65">
+                          <span class="text-xs text-ink/65">
                             {{ g.permissions.length ? t('userDetail.gives', g.permissions.length) : t('userDetail.appAccessOnly') }}
                           </span>
                         </span>
@@ -486,7 +484,7 @@ async function toggle() {
                         </Button>
                       </li>
                     </ul>
-                    <p v-else class="text-sm text-black/65">{{ t('userDetail.noGroups') }}</p>
+                    <p v-else class="text-sm text-ink/65">{{ t('userDetail.noGroups') }}</p>
                     <div v-if="groupOptions.length" class="flex items-start gap-2">
                       <Select v-model="groupChoice" :label="t('userDetail.addToGroup')" :options="groupOptions" :placeholder="t('userDetail.chooseGroup')" class="flex-1" />
                       <Button
@@ -543,22 +541,27 @@ async function toggle() {
             <div class="flex items-center gap-4">
               <Avatar :user="{ name: user.name, avatar: user.avatar }" size="xl" decorative />
               <div class="flex flex-wrap gap-2">
-                <Button size="sm" :status="pictureBusy ? 'loading' : 'idle'" :loading-text="t('userDetail.uploading')" @click="fileInput?.click()">
+                <FileUpload
+                  size="sm"
+                  accept="image/png,image/jpeg,image/gif"
+                  :label="user.avatar ? t('userDetail.changePicture') : t('userDetail.addPicture')"
+                  :status="pictureBusy ? 'loading' : 'idle'"
+                  :loading-text="t('userDetail.uploading')"
+                  @select="upload"
+                >
                   <template #leading><ImageUp /></template>
-                  {{ user.avatar ? t('userDetail.changePicture') : t('userDetail.addPicture') }}
-                </Button>
+                </FileUpload>
                 <Button v-if="user.avatar" size="sm" variant="ghost" :disabled="pictureBusy" @click="removePicture">
                   <template #leading><Trash2 /></template>
                   {{ t('common.remove') }}
                 </Button>
               </div>
-              <input ref="fileInput" type="file" accept="image/png,image/jpeg,image/gif" class="sr-only" tabindex="-1" aria-hidden="true" @change="upload" />
             </div>
-            <p v-if="pictureError" class="text-sm text-red" role="alert">{{ pictureError }}</p>
+            <p v-if="pictureError" class="text-sm text-red-fg" role="alert">{{ pictureError }}</p>
           </div>
           <Input v-model="form.name" :label="t('common.name')" autocomplete="off" :error-text="formErrors.name" />
           <Input v-model="form.username" :label="t('common.email')" autocapitalize="off" spellcheck="false" autocomplete="off" :error-text="formErrors.username">
-            <template #trailing><span class="text-sm text-black/65">@{{ org?.domain }}</span></template>
+            <template #trailing><span class="text-sm text-ink/65">@{{ org?.domain }}</span></template>
           </Input>
           <button type="submit" class="hidden" tabindex="-1" aria-hidden="true" />
         </form>
@@ -604,7 +607,7 @@ async function toggle() {
           <Checkbox v-model="resetAuto" :label="t('password.auto')" :description="t('userDetail.autoDescription')" />
           <PasswordField v-if="!resetAuto" v-model="newPassword" v-model:valid="resetValid" v-model:invalid="resetInvalid" :label="t('userDetail.newPassword')" :organisation-id="orgId" :username="user?.username" :error-text="resetError" />
           <Checkbox v-model="resetRequireChange" :label="t('userDetail.askChoose')" :description="t('password.requireChangeDescription')" />
-          <p v-if="resetAuto && resetError" class="text-sm text-red" role="alert">{{ resetError }}</p>
+          <p v-if="resetAuto && resetError" class="text-sm text-red-fg" role="alert">{{ resetError }}</p>
           <button type="submit" class="hidden" tabindex="-1" aria-hidden="true" />
         </form>
       </template>

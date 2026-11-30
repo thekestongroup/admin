@@ -195,7 +195,7 @@ const stateColor = { forced: 'primary', enabled: 'green', disabled: 'red' } as c
           <Badge v-if="stateOf(row as AppInfo) !== UNSET" size="sm" :color="stateColor[stateOf(row as AppInfo) as AppMode]">
             {{ t(`apps.mode.${stateOf(row as AppInfo)}`) }}
           </Badge>
-          <span v-else class="text-black/65">{{ t('apps.notSetShort') }}</span>
+          <span v-else class="text-ink/65">{{ t('apps.notSetShort') }}</span>
         </template>
         <template #empty>
           <EmptyState

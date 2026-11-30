@@ -108,7 +108,7 @@ async function remove() {
     <Card v-if="error"><EmptyState :icon="TriangleAlert" :title="t('domains.couldntLoad')" :description="error" /></Card>
     <div v-else-if="!domains" class="flex justify-center py-12"><Spinner :label="t('common.loading')" /></div>
     <Card v-else>
-      <ul class="flex flex-col divide-y divide-black/10">
+      <ul class="flex flex-col divide-y divide-ink/10">
         <li v-for="d in domains" :key="d.id" class="flex flex-col gap-2 py-3 first:pt-0 last:pb-0">
           <div class="flex flex-wrap items-center gap-2">
             <span :class="['min-w-0 break-all', d.primary && 'font-bold']">{{ d.domain }}</span>
@@ -116,14 +116,14 @@ async function remove() {
             <Badge v-if="d.verified" color="green" size="sm">{{ t('domains.statusVerified') }}</Badge>
             <Badge v-else color="yellow" size="sm">{{ t('domains.statusUnverified') }}</Badge>
             <Badge v-if="d.override" color="blue" size="sm">{{ t('domains.overrideBadge') }}</Badge>
-            <span class="text-sm text-black/65">{{ t('domains.users', { count: d.userCount }, d.userCount) }}</span>
+            <span class="text-sm text-ink/65">{{ t('domains.users', { count: d.userCount }, d.userCount) }}</span>
             <span class="flex-1" />
             <Button v-if="!d.verified" size="sm" :disabled="busy === d.id" @click="verify(d)">{{ t('domains.verify') }}</Button>
             <Button v-if="d.verified && !d.primary" size="sm" @click="askPrimary(d)">{{ t('domains.makePrimary') }}</Button>
             <Button v-if="!d.primary" size="sm" :disabled="d.userCount > 0" @click="removeFor = d">{{ t('domains.remove') }}</Button>
           </div>
-          <p v-if="d.override" class="text-sm text-black/65">{{ t('domains.overrideBy', { name: d.verifiedByName || '—' }) }}</p>
-          <div v-if="d.record" class="rounded-md bg-black/5 p-3 text-sm">
+          <p v-if="d.override" class="text-sm text-ink/65">{{ t('domains.overrideBy', { name: d.verifiedByName || '—' }) }}</p>
+          <div v-if="d.record" class="rounded-md bg-ink/5 p-3 text-sm">
             <p>{{ t('domains.recordIntro', { domain: d.domain }) }}</p>
             <p class="mt-1 font-mono break-all select-all">{{ d.record.name }} TXT {{ d.record.value }}</p>
           </div>

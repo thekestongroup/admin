@@ -162,7 +162,7 @@ async function submit() {
           :error-text="errors.acsUrl"
         />
       </template>
-      <p v-if="source !== 'manual' && (errors.entityId || errors.acsUrl)" class="text-xs text-red" role="alert">
+      <p v-if="source !== 'manual' && (errors.entityId || errors.acsUrl)" class="text-xs text-red-fg" role="alert">
         {{ errors.entityId || errors.acsUrl }}
       </p>
     </template>
@@ -173,7 +173,7 @@ async function submit() {
       <Input v-model="fields.termsUrl" :label="t('ownApp.termsUrl')" :error-text="errors.termsUrl" />
     </template>
 
-    <p v-if="errors.form" class="text-sm text-red" role="alert">{{ errors.form }}</p>
+    <p v-if="errors.form" class="text-sm text-red-fg" role="alert">{{ errors.form }}</p>
     <div>
       <Button type="submit" variant="primary" v-model:status="status" :loading-text="t('common.saving')" :success-text="t('common.saved')">
         {{ submitLabel }}

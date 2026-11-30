@@ -14,6 +14,7 @@ import {
   formatDate,
   formatDateTime,
   useNotifications,
+  Alert,
 } from '@thekestongroup/ui'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -228,29 +229,15 @@ async function act(key: string, fn: () => Promise<unknown>, title: string) {
       </PageHeader>
 
       <!-- Not verified yet: nobody in it can sign in. Keston staff verify it. -->
-      <Card v-if="!org.verified">
-        <div class="flex flex-col gap-3" role="status">
-          <div class="flex items-center gap-2">
-            <BadgeCheck class="size-5 text-black/65" aria-hidden="true" />
-            <h2 class="text-base font-bold">{{ t('overview.verify.awaiting') }}</h2>
-          </div>
-          <p class="text-sm">{{ t('overview.verify.explanation', { name: org.name }) }}</p>
-          <div v-if="me?.platformAdmin">
-            <Button variant="primary" @click="verifying = true">{{ t('overview.verify.button') }}</Button>
-          </div>
-        </div>
-      </Card>
+      <Alert v-if="!org.verified" type="warning" :icon="BadgeCheck" :title="t('overview.verify.awaiting')" :description="t('overview.verify.explanation', { name: org.name })">
+        <template v-if="me?.platformAdmin" #actions>
+          <Button variant="primary" size="sm" @click="verifying = true">{{ t('overview.verify.button') }}</Button>
+        </template>
+      </Alert>
 
       <!-- Scheduled for deletion. -->
-      <Card v-if="org.deleteAfter">
-        <div class="flex flex-col gap-3" role="status">
-          <div class="flex items-center gap-2">
-            <CalendarX class="size-5 text-black/65" aria-hidden="true" />
-            <h2 class="text-base font-bold">{{ t('settings.deleteScheduled', { name: org.name, date: formatDate(org.deleteAfter) }) }}</h2>
-          </div>
-          <p class="text-sm">
-            {{ t('overview.deletionExplanation') }}
-          </p>
+      <Alert v-if="org.deleteAfter" type="warning" :icon="CalendarX" :title="t('settings.deleteScheduled', { name: org.name, date: formatDate(org.deleteAfter) })" :description="t('overview.deletionExplanation')">
+        <template v-if="decides || (me?.platformAdmin && !org.isPlatform)" #actions>
           <div v-if="decides">
             <Button
               :status="busy === 'undelete' ? 'loading' : 'idle'"
@@ -263,22 +250,18 @@ async function act(key: string, fn: () => Promise<unknown>, title: string) {
             <Button v-if="!decides" @click="cancelDeletionStatus = 'idle'; cancellingDeletion = true">{{ t('overview.cancelDeletion') }}</Button>
             <Button variant="danger" @click="startDeleteNow">{{ t('overview.deleteNow.button') }}</Button>
           </div>
-        </div>
-      </Card>
+        </template>
+      </Alert>
 
       <!-- A lockout request waiting: shown first, to its global admins. -->
-      <Card v-if="pendingLockout">
-        <div class="flex flex-col gap-3" role="alert">
-          <div class="flex items-center gap-2">
-            <ShieldAlert class="size-5 text-red" aria-hidden="true" />
-            <h2 class="text-base font-bold">{{ t('overview.lockoutMade') }}</h2>
-          </div>
+      <Alert v-if="pendingLockout" type="error" :icon="ShieldAlert" :title="t('overview.lockoutMade')">
           <p class="text-sm">
             {{ t('overview.lockoutTold', { who: pendingLockout.requester ?? t('overview.kestonSupport'), org: org.name, reason: pendingLockout.reason }) }}
           </p>
           <I18nT keypath="overview.lockoutUnless" tag="p" scope="global" class="text-sm">
             <template #date><span class="font-bold">{{ formatDateTime(pendingLockout.effectiveAt) }}</span></template>
           </I18nT>
+        <template v-if="decides || isStaff" #actions>
           <div class="flex gap-2">
             <Button
               v-if="decides"
@@ -296,8 +279,8 @@ async function act(key: string, fn: () => Promise<unknown>, title: string) {
               {{ t('overview.cancelIt') }}
             </Button>
           </div>
-        </div>
-      </Card>
+        </template>
+      </Alert>
 
       <!-- The dashboard: tiles, what needs attention, activity. -->
       <OrgDashboard v-if="full" :org="org" />
@@ -325,7 +308,7 @@ async function act(key: string, fn: () => Promise<unknown>, title: string) {
         <div class="flex flex-col gap-4">
           <!-- Requests waiting for a decision. -->
           <ul v-if="pendingRequests.length" class="flex flex-col gap-3">
-            <li v-for="req in pendingRequests" :key="req.id" class="flex flex-col gap-2 rounded border border-black/15 p-3">
+            <li v-for="req in pendingRequests" :key="req.id" class="flex flex-col gap-2 rounded border border-ink/10 p-3">
               <I18nT keypath="overview.support.asked" tag="p" scope="global" class="text-sm">
                 <template #who><span class="font-bold">{{ req.requester ?? t('overview.kestonSupport') }}</span></template>
                 <template #date>{{ formatDateTime(req.createdAt) }}</template>
@@ -348,11 +331,11 @@ async function act(key: string, fn: () => Promise<unknown>, title: string) {
                   {{ t('overview.support.decline') }}
                 </Button>
               </div>
-              <p v-else class="text-xs text-black/65">{{ t('overview.support.waiting') }}</p>
+              <p v-else class="text-xs text-ink/65">{{ t('overview.support.waiting') }}</p>
             </li>
           </ul>
 
-          <p v-if="support.access.active && decides" class="text-sm text-black/65">
+          <p v-if="support.access.active && decides" class="text-sm text-ink/65">
             {{ t('overview.support.hasAccount') }}
           </p>
 
@@ -389,13 +372,13 @@ async function act(key: string, fn: () => Promise<unknown>, title: string) {
               </template>
             </template>
           </div>
-          <p v-if="isStaff && support.supportAccount" class="text-xs text-black/65">
+          <p v-if="isStaff && support.supportAccount" class="text-xs text-ink/65">
             {{ t('overview.support.signsYouIn', { org: org.name, email: support.supportAccount.email, until: formatDateTime(support.supportAccount.expiresAt) }) }}
           </p>
 
           <div v-if="history.length" class="flex flex-col gap-1">
             <p class="text-sm font-bold">{{ t('overview.support.recently') }}</p>
-            <ul class="flex flex-col gap-1 text-xs text-black/65">
+            <ul class="flex flex-col gap-1 text-xs text-ink/65">
               <li v-for="req in history" :key="req.id">
                 {{ formatDate(req.createdAt) }}: {{ req.via === 'lockout' ? t('overview.support.lockoutProcedure') : t('overview.support.request') }}
                 {{ statusWord(req.status) }}<template v-if="req.requester"> ({{ req.requester }})</template>

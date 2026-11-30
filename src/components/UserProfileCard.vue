@@ -114,16 +114,16 @@ async function save() {
         <template #value="{ item }">
           <Link v-if="item.label === t('profiles.reportsTo') && p.manager" :to="userLink(p.manager.id)" :component="RouterLink">{{ p.manager.name }}</Link>
           <span v-else-if="item.value">{{ item.value }}</span>
-          <span v-else class="text-black/65">{{ t('profiles.unset') }}</span>
+          <span v-else class="text-ink/65">{{ t('profiles.unset') }}</span>
         </template>
       </SummaryList>
       <div>
         <h3 class="mb-2 text-sm font-bold">{{ t('profiles.directReports') }}</h3>
-        <p v-if="!user.reports.length" class="text-sm text-black/65">{{ t('profiles.noReports', { name: user.name }) }}</p>
+        <p v-if="!user.reports.length" class="text-sm text-ink/65">{{ t('profiles.noReports', { name: user.name }) }}</p>
         <ul v-else class="flex flex-col gap-1 text-sm">
           <li v-for="r in user.reports" :key="r.id">
             <Link :to="userLink(r.id)" :component="RouterLink">{{ r.name }}</Link>
-            <span v-if="r.jobTitle" class="text-black/65"> · {{ r.jobTitle }}</span>
+            <span v-if="r.jobTitle" class="text-ink/65"> · {{ r.jobTitle }}</span>
           </li>
         </ul>
       </div>

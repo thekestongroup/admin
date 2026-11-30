@@ -108,7 +108,7 @@ async function answer(accept: boolean) {
         {{ t('prompts.invitationBody', { name: item.data.organisationName, home: item.data.homeOrganisationName }) }}
       </p>
       <p v-else class="text-sm">{{ t('prompts.moveBody', { oldEmail: item.data.oldEmail, newEmail: item.data.newEmail }) }}</p>
-      <p v-if="items.length > 1" class="mt-4 text-xs text-black/65">{{ t('prompts.moreWaiting', { count: items.length - 1 }) }}</p>
+      <p v-if="items.length > 1" class="mt-4 text-xs text-ink/65">{{ t('prompts.moreWaiting', { count: items.length - 1 }) }}</p>
     </template>
     <template #footer="{ close }">
       <Button :disabled="status !== 'idle'" @click="close">{{ t('prompts.later') }}</Button>

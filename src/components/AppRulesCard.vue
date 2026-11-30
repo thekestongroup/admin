@@ -145,7 +145,7 @@ async function remove() {
     <div v-else-if="!rules" class="flex justify-center py-6"><Spinner :label="t('common.loading')" /></div>
     <Table v-else inset :columns="columns" :rows="rules" row-key="id" :caption="t('apps.rules.caption')">
       <template #cell-name="{ row, index }">
-        <span class="text-black/65">{{ index + 1 }}.</span> {{ row.name }}
+        <span class="text-ink/65">{{ index + 1 }}.</span> {{ row.name }}
         <Badge v-if="!row.enabled" size="sm" class="ml-1">{{ t('apps.rules.turnedOffBadge') }}</Badge>
       </template>
       <template #cell-applies="{ row }">{{ appliesTo(row) }}</template>
