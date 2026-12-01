@@ -328,6 +328,8 @@ export interface KestonApp {
   publisher: string
   type: 'web' | 'native'
   logoUrl: string
+  /** Buttons on Keston ID's sign-in pages for this app, e.g. "#2448FF". "": Keston's colour. */
+  accentColor: string
   privacyUrl: string
   termsUrl: string
   redirectUris: string[]
@@ -345,6 +347,8 @@ export interface KestonAppChanges {
   description?: string
   type?: 'web' | 'native'
   logoUrl?: string
+  /** Buttons on Keston ID's sign-in pages for this app, e.g. "#2448FF". "": Keston's colour. */
+  accentColor?: string
   privacyUrl?: string
   termsUrl?: string
   redirectUris?: string[]
@@ -1155,6 +1159,8 @@ export interface OwnApp {
   description: string
   protocol: 'oidc' | 'saml'
   logoUrl: string
+  /** Buttons on Keston ID's sign-in pages for this app, e.g. "#2448FF". "": Keston's colour. */
+  accentColor: string
   privacyUrl: string
   termsUrl: string
   oidc?: {
@@ -1190,6 +1196,8 @@ export interface OwnAppChanges {
   name?: string
   description?: string
   logoUrl?: string
+  /** Buttons on Keston ID's sign-in pages for this app, e.g. "#2448FF". "": Keston's colour. */
+  accentColor?: string
   privacyUrl?: string
   termsUrl?: string
   type?: OwnAppType
