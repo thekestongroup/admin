@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { ShieldCheck, TriangleAlert } from '@lucide/vue'
-import { Card, EmptyState, PageHeader, Spinner, Switch, type SwitchProps, useNotifications } from '@thekestongroup/ui'
+import { ShieldCheck } from '@lucide/vue'
+import { AsyncState, Card, PageHeader, Switch, type SwitchProps, useNotifications } from '@thekestongroup/ui'
 import { onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { api } from '../lib/api'
@@ -50,17 +50,17 @@ async function save(on: boolean) {
       :description="t('guestSettings.description')"
       :breadcrumb="[{ label: t('nav.security'), icon: ShieldCheck }, { label: t('guestSettings.title') }]"
     />
-    <Card v-if="error"><EmptyState :icon="TriangleAlert" :title="t('guestSettings.couldntLoad')" :description="error" /></Card>
-    <div v-else-if="allow === undefined" class="flex justify-center py-12"><Spinner :label="t('common.loading')" /></div>
-    <Card v-else>
-      <Switch
-        :model-value="allow"
-        :label="t('guestSettings.allow')"
-        :description="t('guestSettings.allowDescription')"
-        :status="saving.status"
-        :status-text="saving.text"
-        @update:model-value="save"
-      />
-    </Card>
+    <AsyncState card :error="error" :error-title="t('guestSettings.couldntLoad')" :loading="allow === undefined" :loading-label="t('common.loading')">
+      <Card v-if="!(allow === undefined)">
+        <Switch
+          :model-value="allow"
+          :label="t('guestSettings.allow')"
+          :description="t('guestSettings.allowDescription')"
+          :status="saving.status"
+          :status-text="saving.text"
+          @update:model-value="save"
+        />
+      </Card>
+    </AsyncState>
   </div>
 </template>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Button, type ButtonStatus, Slideover, useNotifications } from '@thekestongroup/ui'
+import { type ButtonStatus, ConfirmDialog, useNotifications } from '@thekestongroup/ui'
 import { ref } from 'vue'
 import { api, type User } from '../lib/api'
 import { useI18n } from 'vue-i18n'
@@ -38,14 +38,14 @@ async function remove() {
 </script>
 
 <template>
-  <Slideover
+  <ConfirmDialog
     v-model:open="open"
     :title="t('passkeys.title', { name: user.name })"
     :description="t('passkeys.description', user.passkeys)"
-  >
-    <template #footer="{ close }">
-      <Button :disabled="status !== 'idle'" @click="close">{{ t('common.cancel') }}</Button>
-      <Button variant="danger" :status="status" :loading-text="t('passkeys.removing')" @click="remove">{{ t('passkeys.remove') }}</Button>
-    </template>
-  </Slideover>
+    :confirm-label="t('passkeys.remove')"
+    danger
+    :status="status"
+    :loading-text="t('passkeys.removing')"
+    @confirm="remove"
+  />
 </template>

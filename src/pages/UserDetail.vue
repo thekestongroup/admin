@@ -8,19 +8,20 @@ import {
   type ButtonStatus,
   Card,
   Checkbox,
+  ConfirmDialog,
   EmptyState,
+  FileUpload,
+  formatDate,
   Input,
   Link,
   PageHeader,
+  type PageHeaderAction,
   Select,
   Slideover,
   Spinner,
-  type PageHeaderAction,
-  Tabs,
   SummaryList,
-  formatDate,
+  Tabs,
   useNotifications,
-  FileUpload,
 } from '@thekestongroup/ui'
 import { computed, nextTick, onMounted, reactive, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
@@ -574,16 +575,16 @@ async function toggle() {
 
     <RemovePasskeysSlideover v-if="user" v-model:open="removingPasskeys" :org-id="orgId" :user="user" @removed="merge" />
 
-    <Slideover
+    <ConfirmDialog
       v-model:open="confirmMfaOff"
       :title="user ? t('userDetail.turnOffNamed', { name: user.name }) : t('userDetail.turnOffQ')"
       :description="t('userDetail.turnOffDescription')"
-    >
-      <template #footer="{ close }">
-        <Button :disabled="mfaStatus !== 'idle'" @click="close">{{ t('common.cancel') }}</Button>
-        <Button variant="danger" :status="mfaStatus" :loading-text="t('userDetail.turningOff')" @click="turnOffMfa">{{ t('userDetail.turnOffMfa') }}</Button>
-      </template>
-    </Slideover>
+      :confirm-label="t('userDetail.turnOffMfa')"
+      danger
+      :status="mfaStatus"
+      :loading-text="t('userDetail.turningOff')"
+      @confirm="turnOffMfa"
+    />
 
     <Slideover
       v-model:open="resetting"

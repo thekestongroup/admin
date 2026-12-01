@@ -8,6 +8,7 @@ import {
   type ButtonStatus,
   Card,
   CheckboxGroup,
+  ConfirmDialog,
   EmptyState,
   Input,
   Link,
@@ -335,15 +336,15 @@ async function deleteGroup() {
       </template>
     </Slideover>
 
-    <Slideover
+    <ConfirmDialog
       v-model:open="deleting"
       :title="group ? t('groupDetail.deleteTitle', { name: group.name }) : t('groupDetail.deleteGroupQ')"
       :description="t('groupDetail.deleteDescription')"
-    >
-      <template #footer="{ close }">
-        <Button :disabled="deleteStatus !== 'idle'" @click="close">{{ t('common.cancel') }}</Button>
-        <Button variant="danger" :status="deleteStatus" :loading-text="t('common.deleting')" @click="deleteGroup">{{ t('groupDetail.deleteGroup') }}</Button>
-      </template>
-    </Slideover>
+      :confirm-label="t('groupDetail.deleteGroup')"
+      danger
+      :status="deleteStatus"
+      :loading-text="t('common.deleting')"
+      @confirm="deleteGroup"
+    />
   </div>
 </template>

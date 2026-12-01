@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Button, type ButtonStatus, Card, Slideover, useNotifications } from '@thekestongroup/ui'
+import { Button, type ButtonStatus, Card, ConfirmDialog, useNotifications } from '@thekestongroup/ui'
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { api, type User } from '../lib/api'
@@ -38,14 +38,14 @@ async function remove() {
     <div><Button variant="danger" @click="asking = true">{{ t('deleteUser.button') }}</Button></div>
   </Card>
 
-  <Slideover
+  <ConfirmDialog
     v-model:open="asking"
     :title="t('deleteUser.title', { name: user.name })"
     :description="t('deleteUser.description')"
-  >
-    <template #footer="{ close }">
-      <Button :disabled="status !== 'idle'" @click="close">{{ t('common.cancel') }}</Button>
-      <Button variant="danger" :status="status" :loading-text="t('common.deleting')" @click="remove">{{ t('deleteUser.button') }}</Button>
-    </template>
-  </Slideover>
+    :confirm-label="t('deleteUser.button')"
+    danger
+    :status="status"
+    :loading-text="t('common.deleting')"
+    @confirm="remove"
+  />
 </template>
