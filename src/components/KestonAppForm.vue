@@ -31,6 +31,7 @@ const fields = reactive({
   postLogoutRedirectUris: (props.app?.postLogoutRedirectUris ?? []).join('\n'),
   scopes: (props.app?.scopes ?? ['openid', 'profile', 'email']).filter((s) => s !== 'openid'),
   logoUrl: props.app?.logoUrl ?? '',
+  accentColor: props.app?.accentColor ?? '',
   privacyUrl: props.app?.privacyUrl ?? '',
   termsUrl: props.app?.termsUrl ?? '',
 })
@@ -59,6 +60,7 @@ async function submit() {
     name: fields.name,
     description: fields.description,
     logoUrl: fields.logoUrl,
+    accentColor: fields.accentColor,
     privacyUrl: fields.privacyUrl,
     termsUrl: fields.termsUrl,
     redirectUris: lines(fields.redirectUris),
@@ -103,6 +105,24 @@ async function submit() {
       :error-text="errors.scopes"
     />
     <Input v-model="fields.logoUrl" :label="t('ownApp.logoUrl')" :error-text="errors.logoUrl" />
+    <Input
+      v-model="fields.accentColor"
+      :label="t('ownApp.accentColor')"
+      :helper="t('ownApp.accentColorHelper')"
+      :error-text="errors.accentColor"
+      placeholder="#2448FF"
+      autocomplete="off"
+      spellcheck="false"
+    >
+      <!-- A swatch of the colour as typed, once it's a whole hex colour. -->
+      <template #leading>
+        <span
+          class="size-4 rounded-sm border border-ink/10"
+          :style="/^#?[0-9a-fA-F]{6}$/.test(fields.accentColor.trim()) ? { background: (fields.accentColor.trim().startsWith('#') ? '' : '#') + fields.accentColor.trim() } : undefined"
+          aria-hidden="true"
+        />
+      </template>
+    </Input>
     <Input v-model="fields.privacyUrl" :label="t('ownApp.privacyUrl')" :error-text="errors.privacyUrl" />
     <Input v-model="fields.termsUrl" :label="t('ownApp.termsUrl')" :error-text="errors.termsUrl" />
     <p v-if="errors.form" class="text-sm text-red-fg" role="alert">{{ errors.form }}</p>

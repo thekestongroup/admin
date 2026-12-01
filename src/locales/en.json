@@ -784,6 +784,8 @@
     "acsUrl": "ACS URL",
     "acsUrlHelper": "Assertion consumer service: where Keston ID sends the sign-in response.",
     "logoUrl": "Logo URL (optional)",
+    "accentColor": "Accent colour (optional)",
+    "accentColorHelper": "The colour of the buttons when people sign in to this app, as a hex code. It must be dark enough for white text, e.g. #2448FF.",
     "privacyUrl": "Privacy policy URL (optional)",
     "termsUrl": "Terms URL (optional)",
     "details": {

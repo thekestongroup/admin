@@ -27,6 +27,7 @@ const fields = reactive({
   name: props.app?.name ?? '',
   description: props.app?.description ?? '',
   logoUrl: props.app?.logoUrl ?? '',
+  accentColor: props.app?.accentColor ?? '',
   privacyUrl: props.app?.privacyUrl ?? '',
   termsUrl: props.app?.termsUrl ?? '',
   type: (props.app?.oidc?.type ?? 'web') as OwnAppType,
@@ -70,7 +71,7 @@ const errors = ref<Record<string, string>>({})
 const status = ref<ButtonStatus>('idle')
 
 function body(): OwnAppChanges {
-  const b: OwnAppChanges = { name: fields.name, description: fields.description, logoUrl: fields.logoUrl }
+  const b: OwnAppChanges = { name: fields.name, description: fields.description, logoUrl: fields.logoUrl, accentColor: fields.accentColor }
   if (props.protocol === 'oidc') {
     Object.assign(b, {
       privacyUrl: fields.privacyUrl,
@@ -168,6 +169,24 @@ async function submit() {
     </template>
 
     <Input v-model="fields.logoUrl" :label="t('ownApp.logoUrl')" :error-text="errors.logoUrl" />
+    <Input
+      v-model="fields.accentColor"
+      :label="t('ownApp.accentColor')"
+      :helper="t('ownApp.accentColorHelper')"
+      :error-text="errors.accentColor"
+      placeholder="#2448FF"
+      autocomplete="off"
+      spellcheck="false"
+    >
+      <!-- A swatch of the colour as typed, once it's a whole hex colour. -->
+      <template #leading>
+        <span
+          class="size-4 rounded-sm border border-ink/10"
+          :style="/^#?[0-9a-fA-F]{6}$/.test(fields.accentColor.trim()) ? { background: (fields.accentColor.trim().startsWith('#') ? '' : '#') + fields.accentColor.trim() } : undefined"
+          aria-hidden="true"
+        />
+      </template>
+    </Input>
     <template v-if="protocol === 'oidc'">
       <Input v-model="fields.privacyUrl" :label="t('ownApp.privacyUrl')" :error-text="errors.privacyUrl" />
       <Input v-model="fields.termsUrl" :label="t('ownApp.termsUrl')" :error-text="errors.termsUrl" />
