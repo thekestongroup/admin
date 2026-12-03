@@ -5,6 +5,7 @@ import {
   Button,
   type ButtonStatus,
   Card,
+  ConfirmDialog,
   EmptyState,
   Input,
   Menu,
@@ -226,16 +227,13 @@ function actions(g: Guest): MenuItem[] {
     </template>
   </Slideover>
 
-  <Slideover
+  <ConfirmDialog
     v-model:open="removingOpen"
     :title="removing?.status === 'pending' ? t('guests.withdrawTitle', { name: removing?.name ?? '' }) : t('guests.removeTitle', { name: removing?.name ?? '' })"
     :description="removing?.status === 'pending' ? t('guests.withdrawDescription') : t('guests.removeDescription')"
-  >
-    <template #footer="{ close }">
-      <Button :disabled="removeStatus !== 'idle'" @click="close">{{ t('common.cancel') }}</Button>
-      <Button variant="danger" :status="removeStatus" @click="remove">
-        {{ removing?.status === 'pending' ? t('guests.withdrawConfirm') : t('guests.removeConfirm') }}
-      </Button>
-    </template>
-  </Slideover>
+    :confirm-label="removing?.status === 'pending' ? t('guests.withdrawConfirm') : t('guests.removeConfirm')"
+    danger
+    :status="removeStatus"
+    @confirm="remove"
+  />
 </template>

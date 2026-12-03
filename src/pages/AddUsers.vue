@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowLeft, ArrowRight, CircleCheck, Plus, TriangleAlert, X } from '@lucide/vue'
+import { ArrowLeft, ArrowRight, Plus, TriangleAlert, X } from '@lucide/vue'
 import {
   Button,
   type ButtonStatus,
@@ -18,6 +18,7 @@ import {
   type TableColumn,
   useNotifications,
   FileUpload,
+  ResultState,
 } from '@thekestongroup/ui'
 import { computed, nextTick, onMounted, ref } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
@@ -285,21 +286,19 @@ const skippedColumns = computed<TableColumn<BulkResult>[]>(() => [
     <!-- Done -->
     <template v-else-if="results">
       <Card>
-        <div class="flex flex-col items-center gap-2 py-2 text-center">
-          <CircleCheck v-if="added.length" class="size-10 text-green-fg" aria-hidden="true" />
-          <TriangleAlert v-else class="size-10 text-red-fg" aria-hidden="true" />
-          <h2 ref="heading" tabindex="-1" class="text-xl font-bold outline-none">
-            {{ added.length ? t('addUsers.added', { users: plural(added.length) }) : t('addUsers.nobodyAdded') }}
-          </h2>
-          <p class="max-w-prose text-sm text-ink/65">
+        <ResultState
+          :type="!added.length ? 'error' : skipped.length ? 'warning' : 'success'"
+          :title="added.length ? t('addUsers.added', { users: plural(added.length) }) : t('addUsers.nobodyAdded')"
+        >
+          <template #description>
             <template v-if="added.length && shared">{{ t('addUsers.signInShared') }}</template>
             <template v-else-if="added.length">
               {{ t('addUsers.giveDetails') }}
               <template v-if="requireChange">{{ t('addUsers.willChoose') }}</template>
             </template>
             <template v-if="skipped.length"> {{ t('addUsers.couldntBeAdded', { users: plural(skipped.length) }) }}</template>
-          </p>
-        </div>
+          </template>
+        </ResultState>
       </Card>
 
       <UserDetailsTable

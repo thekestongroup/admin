@@ -5,10 +5,10 @@ import {
   Button,
   type ButtonStatus,
   Card,
+  ConfirmDialog,
   EmptyState,
   Menu,
   type MenuItem,
-  Slideover,
   Spinner,
   Table,
   type TableColumn,
@@ -156,10 +156,14 @@ async function remove() {
 
   <MfaRuleSlideover v-model:open="editing" :org-id="orgId" :options="options" :rule="current" @saved="load" />
 
-  <Slideover v-model:open="deleteOpen" :title="deleting ? t('mfa.rules.deleteTitle', { name: deleting.name }) : t('mfa.rules.deleteRule')" :description="t('mfa.rules.deleteDescription')">
-    <template #footer="{ close }">
-      <Button :disabled="deleteStatus !== 'idle'" @click="close">{{ t('common.cancel') }}</Button>
-      <Button variant="danger" :status="deleteStatus" :loading-text="t('common.deleting')" @click="remove">{{ t('mfa.rules.deleteRule') }}</Button>
-    </template>
-  </Slideover>
+  <ConfirmDialog
+    v-model:open="deleteOpen"
+    :title="deleting ? t('mfa.rules.deleteTitle', { name: deleting.name }) : t('mfa.rules.deleteRule')"
+    :description="t('mfa.rules.deleteDescription')"
+    :confirm-label="t('mfa.rules.deleteRule')"
+    danger
+    :status="deleteStatus"
+    :loading-text="t('common.deleting')"
+    @confirm="remove"
+  />
 </template>

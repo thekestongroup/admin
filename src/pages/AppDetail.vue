@@ -6,11 +6,11 @@ import {
   Button,
   type ButtonStatus,
   Card,
+  ConfirmDialog,
   EmptyState,
   PageHeader,
   Select,
   type SelectProps,
-  Slideover,
   Spinner,
   SummaryList,
   Tabs,
@@ -406,33 +406,36 @@ async function setRetired(retire: boolean) {
       </Tabs>
     </template>
 
-    <Slideover v-model:open="rotating" :title="t('ownApp.newSecretQ')" :description="t('ownApp.newSecretDescription')">
-      <template #footer="{ close }">
-        <Button :disabled="rotateStatus !== 'idle'" @click="close">{{ t('common.cancel') }}</Button>
-        <Button variant="primary" :status="rotateStatus" :loading-text="t('ownApp.generating')" @click="newSecret">{{ t('ownApp.newSecret') }}</Button>
-      </template>
-    </Slideover>
+    <ConfirmDialog
+      v-model:open="rotating"
+      :title="t('ownApp.newSecretQ')"
+      :description="t('ownApp.newSecretDescription')"
+      :confirm-label="t('ownApp.newSecret')"
+      :status="rotateStatus"
+      :loading-text="t('ownApp.generating')"
+      @confirm="newSecret"
+    />
 
-    <Slideover
+    <ConfirmDialog
       v-model:open="deleting"
       :title="app ? t('groupDetail.deleteTitle', { name: app.name }) : t('ownApp.deleteApp')"
       :description="t('ownApp.deleteDescription')"
-    >
-      <template #footer="{ close }">
-        <Button :disabled="deleteStatus !== 'idle'" @click="close">{{ t('common.cancel') }}</Button>
-        <Button variant="danger" :status="deleteStatus" :loading-text="t('common.deleting')" @click="remove">{{ t('ownApp.deleteApp') }}</Button>
-      </template>
-    </Slideover>
+      :confirm-label="t('ownApp.deleteApp')"
+      danger
+      :status="deleteStatus"
+      :loading-text="t('common.deleting')"
+      @confirm="remove"
+    />
 
-    <Slideover
+    <ConfirmDialog
       v-model:open="retiring"
       :title="app ? t('apps.settings.retireTitle', { name: app.name }) : t('apps.settings.retire')"
       :description="t('apps.settings.retireDescription')"
-    >
-      <template #footer="{ close }">
-        <Button :disabled="retireStatus !== 'idle'" @click="close">{{ t('common.cancel') }}</Button>
-        <Button variant="danger" :status="retireStatus" :loading-text="t('common.saving')" @click="setRetired(true)">{{ t('apps.settings.retire') }}</Button>
-      </template>
-    </Slideover>
+      :confirm-label="t('apps.settings.retire')"
+      danger
+      :status="retireStatus"
+      :loading-text="t('common.saving')"
+      @confirm="setRetired(true)"
+    />
   </div>
 </template>

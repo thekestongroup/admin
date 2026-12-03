@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { BellRing, ShieldCheck, TriangleAlert } from '@lucide/vue'
-import { Badge, Button, Card, EmptyState, PageHeader, RelativeTime, Select, Spinner } from '@thekestongroup/ui'
+import { BellRing, ShieldCheck } from '@lucide/vue'
+import { AsyncState, Badge, Button, Card, EmptyState, PageHeader, RelativeTime, Select } from '@thekestongroup/ui'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -74,23 +74,23 @@ const tone = (s: string) => (s === 'critical' ? 'red' : s === 'warning' ? 'yello
       <Select v-model="kind" :label="t('securityAlerts.kind')" :options="kindOptions" class="w-64" />
       <Select v-model="severity" :label="t('securityAlerts.severity')" :options="severityOptions" class="w-48" />
     </div>
-    <Card v-if="error"><EmptyState :icon="TriangleAlert" :title="t('securityAlerts.couldntLoad')" :description="error" /></Card>
-    <div v-else-if="loading && !items.length" class="flex justify-center py-12"><Spinner :label="t('common.loading')" /></div>
-    <Card v-else-if="!items.length"><EmptyState :icon="BellRing" :title="t('securityAlerts.none')" :description="t('securityAlerts.noneDescription')" /></Card>
-    <template v-else>
-      <ul class="flex flex-col gap-3">
-        <li v-for="a in items" :key="a.id">
-          <Card>
-            <div class="flex flex-wrap items-center gap-2">
-              <Badge :color="tone(a.severity)">{{ t(`securityAlerts.severities.${a.severity}`) }}</Badge>
-              <span class="font-bold">{{ t(`securityAlerts.kinds.${a.kind}.label`) }}</span>
-              <RelativeTime :date="a.createdAt" class="ml-auto text-sm text-ink/65" />
-            </div>
-            <p class="mt-1 text-sm">{{ text(a) }}</p>
-          </Card>
-        </li>
-      </ul>
-      <div v-if="next"><Button variant="basic" :disabled="loading" @click="load(true)">{{ t('securityAlerts.more') }}</Button></div>
-    </template>
+    <AsyncState card :error="error" :error-title="t('securityAlerts.couldntLoad')" :loading="loading && !items.length" :loading-label="t('common.loading')">
+      <Card v-if="!items.length"><EmptyState :icon="BellRing" :title="t('securityAlerts.none')" :description="t('securityAlerts.noneDescription')" /></Card>
+      <template v-else>
+        <ul class="flex flex-col gap-3">
+          <li v-for="a in items" :key="a.id">
+            <Card>
+              <div class="flex flex-wrap items-center gap-2">
+                <Badge :color="tone(a.severity)">{{ t(`securityAlerts.severities.${a.severity}`) }}</Badge>
+                <span class="font-bold">{{ t(`securityAlerts.kinds.${a.kind}.label`) }}</span>
+                <RelativeTime :date="a.createdAt" class="ml-auto text-sm text-ink/65" />
+              </div>
+              <p class="mt-1 text-sm">{{ text(a) }}</p>
+            </Card>
+          </li>
+        </ul>
+        <div v-if="next"><Button variant="basic" :disabled="loading" @click="load(true)">{{ t('securityAlerts.more') }}</Button></div>
+      </template>
+    </AsyncState>
   </div>
 </template>

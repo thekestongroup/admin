@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Building2, Search } from '@lucide/vue'
-import { ActionList, type ActionListItem, Badge, Button, type ButtonStatus, EmptyState, Slideover, Spinner, useNotifications } from '@thekestongroup/ui'
+import { ActionList, type ActionListItem, AsyncState, Badge, Button, type ButtonStatus, ConfirmDialog, Slideover, useNotifications } from '@thekestongroup/ui'
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { api, type MyOrganisation } from '../lib/api'
@@ -94,18 +94,8 @@ async function leave() {
 <template>
   <Slideover v-model:open="open" :title="t('switcher.title')" :description="t('switcher.description')">
     <template #body>
-      <div v-if="loading && !list.length" class="flex justify-center py-8"><Spinner :label="t('common.loading')" /></div>
-      <EmptyState v-else-if="error" size="sm" :icon="Building2" :title="t('switcher.couldntLoad')" :description="error" />
-      <!-- Leaving, confirmed -->
-      <div v-else-if="leaving" class="flex flex-col gap-4">
-        <h3 class="text-sm font-bold">{{ t('switcher.leaveTitle', { name: leaving.name }) }}</h3>
-        <p class="text-sm">{{ t('switcher.leaveDescription', { name: leaving.name }) }}</p>
-        <div class="flex gap-2">
-          <Button :disabled="leaveStatus !== 'idle'" @click="leaving = undefined">{{ t('common.cancel') }}</Button>
-          <Button variant="danger" :status="leaveStatus" @click="leave">{{ t('switcher.leaveConfirm') }}</Button>
-        </div>
-      </div>
-      <ActionList v-else :label="t('switcher.title')" :items="items" @select="(item) => go(item.key!)">
+      <AsyncState :loading="loading && !list.length" :error="error" :error-title="t('switcher.couldntLoad')" :loading-label="t('common.loading')">
+      <ActionList :label="t('switcher.title')" :items="items" @select="(item) => go(item.key!)">
         <template #badges="{ item }">
           <template v-if="item.key !== BROWSE_ALL">
             <Badge size="sm" :color="byPath(item.key!)?.home ? 'primary' : 'blue'">{{ byPath(item.key!)?.home ? t('switcher.home') : t('switcher.guest') }}</Badge>
@@ -116,6 +106,17 @@ async function leave() {
           <Button v-if="byPath(item.key!)?.guestId" size="sm" @click="leaving = byPath(item.key!)">{{ t('switcher.leave') }}</Button>
         </template>
       </ActionList>
+      </AsyncState>
+      <ConfirmDialog
+        :open="!!leaving"
+        :title="leaving ? t('switcher.leaveTitle', { name: leaving.name }) : ''"
+        :description="leaving ? t('switcher.leaveDescription', { name: leaving.name }) : ''"
+        :confirm-label="t('switcher.leaveConfirm')"
+        danger
+        :status="leaveStatus"
+        @update:open="(o: boolean) => !o && (leaving = undefined)"
+        @confirm="leave"
+      />
     </template>
   </Slideover>
 </template>

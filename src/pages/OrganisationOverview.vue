@@ -1,20 +1,21 @@
 <script setup lang="ts">
 import { BadgeCheck, CalendarX, LifeBuoy, LogIn, ShieldAlert } from '@lucide/vue'
 import {
+  Alert,
   Badge,
   Button,
   type ButtonStatus,
   Card,
+  ConfirmDialog,
   EmptyState,
+  formatDate,
+  formatDateTime,
   Input,
   PageHeader,
   Slideover,
   Spinner,
   SummaryList,
-  formatDate,
-  formatDateTime,
   useNotifications,
-  Alert,
 } from '@thekestongroup/ui'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -389,31 +390,25 @@ async function act(key: string, fn: () => Promise<unknown>, title: string) {
       </Card>
     </template>
 
-    <Slideover
+    <ConfirmDialog
       v-model:open="verifying"
       :title="t('overview.verify.title', { name: org?.name })"
       :description="t('overview.verify.description')"
-    >
-      <template #footer="{ close }">
-        <Button :disabled="verifyStatus !== 'idle'" @click="close">{{ t('common.cancel') }}</Button>
-        <Button variant="primary" :status="verifyStatus" :loading-text="t('overview.verify.verifying')" @click="verify">
-          {{ t('overview.verify.confirm') }}
-        </Button>
-      </template>
-    </Slideover>
+      :confirm-label="t('overview.verify.confirm')"
+      :status="verifyStatus"
+      :loading-text="t('overview.verify.verifying')"
+      @confirm="verify"
+    />
 
-    <Slideover
+    <ConfirmDialog
       v-model:open="cancellingDeletion"
       :title="t('overview.cancelDeletionConfirm.title', { name: org?.name })"
       :description="t('overview.cancelDeletionConfirm.description')"
-    >
-      <template #footer="{ close }">
-        <Button :disabled="cancelDeletionStatus !== 'idle'" @click="close">{{ t('common.cancel') }}</Button>
-        <Button variant="primary" :status="cancelDeletionStatus" :loading-text="t('common.saving')" @click="cancelDeletionAsStaff">
-          {{ t('overview.cancelDeletion') }}
-        </Button>
-      </template>
-    </Slideover>
+      :confirm-label="t('overview.cancelDeletion')"
+      :status="cancelDeletionStatus"
+      :loading-text="t('common.saving')"
+      @confirm="cancelDeletionAsStaff"
+    />
 
     <Slideover
       v-model:open="deletingNow"

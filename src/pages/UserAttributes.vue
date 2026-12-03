@@ -1,17 +1,18 @@
 <script setup lang="ts">
-import { ListChecks, Pencil, Plus, TriangleAlert } from '@lucide/vue'
+import { ListChecks, Pencil, Plus } from '@lucide/vue'
 import {
+  AsyncState,
   Badge,
   Button,
   type ButtonStatus,
   Card,
+  ConfirmDialog,
   EmptyState,
   Input,
   InputTextArea,
   PageHeader,
   Select,
   Slideover,
-  Spinner,
   Table,
   type TableColumn,
   useNotifications,
@@ -120,23 +121,23 @@ async function remove() {
       :description="t('userAttributes.description')"
       :toolbar="[{ label: t('userAttributes.add'), icon: Plus, onSelect: () => start() }]"
     />
-    <Card v-if="error"><EmptyState :icon="TriangleAlert" :title="t('userAttributes.couldntLoad')" :description="error" /></Card>
-    <div v-else-if="!attributes" class="flex justify-center py-12"><Spinner :label="t('common.loading')" /></div>
-    <Card v-else padding="none">
-      <Table :columns="columns" :rows="attributes" row-key="id" :caption="t('userAttributes.title')">
-        <template #cell-key="{ row }"><code class="text-sm">{{ row.key }}</code></template>
-        <template #cell-type="{ row }"><Badge size="sm" color="basic">{{ t(`userAttributes.types.${row.type}`) }}</Badge></template>
-        <template #cell-actions="{ row }">
-          <Button size="sm" variant="ghost" @click="start(row)">
-            <template #leading><Pencil /></template>
-            {{ t('common.change') }}
-          </Button>
-        </template>
-        <template #empty>
-          <EmptyState size="sm" :icon="ListChecks" :title="t('userAttributes.none')" :description="t('userAttributes.noneDescription')" class="p-0" />
-        </template>
-      </Table>
-    </Card>
+    <AsyncState card :error="error" :error-title="t('userAttributes.couldntLoad')" :loading="!attributes" :loading-label="t('common.loading')">
+      <Card v-if="!(!attributes)" padding="none">
+        <Table :columns="columns" :rows="attributes" row-key="id" :caption="t('userAttributes.title')">
+          <template #cell-key="{ row }"><code class="text-sm">{{ row.key }}</code></template>
+          <template #cell-type="{ row }"><Badge size="sm" color="basic">{{ t(`userAttributes.types.${row.type}`) }}</Badge></template>
+          <template #cell-actions="{ row }">
+            <Button size="sm" variant="ghost" @click="start(row)">
+              <template #leading><Pencil /></template>
+              {{ t('common.change') }}
+            </Button>
+          </template>
+          <template #empty>
+            <EmptyState size="sm" :icon="ListChecks" :title="t('userAttributes.none')" :description="t('userAttributes.noneDescription')" class="p-0" />
+          </template>
+        </Table>
+      </Card>
+    </AsyncState>
 
     <Slideover v-model:open="open" :title="editingId ? t('userAttributes.edit') : t('userAttributes.add')" initial-focus="auto">
       <template #body>
@@ -171,15 +172,15 @@ async function remove() {
       </template>
     </Slideover>
 
-    <Slideover
+    <ConfirmDialog
       v-model:open="deleteOpen"
       :title="t('userAttributes.deleteTitle', { label: deleting?.label })"
       :description="t('userAttributes.deleteDescription', { label: deleting?.label })"
-    >
-      <template #footer="{ close }">
-        <Button :disabled="deleteStatus !== 'idle'" @click="close">{{ t('common.cancel') }}</Button>
-        <Button variant="danger" :status="deleteStatus" :loading-text="t('common.deleting')" @click="remove">{{ t('userAttributes.deleteConfirm') }}</Button>
-      </template>
-    </Slideover>
+      :confirm-label="t('userAttributes.deleteConfirm')"
+      danger
+      :status="deleteStatus"
+      :loading-text="t('common.deleting')"
+      @confirm="remove"
+    />
   </div>
 </template>

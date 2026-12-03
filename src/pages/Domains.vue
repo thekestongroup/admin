@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { Globe, Plus, TriangleAlert } from '@lucide/vue'
-import { Badge, Button, Card, Checkbox, EmptyState, PageHeader, Slideover, Spinner, useNotifications } from '@thekestongroup/ui'
+import { Globe, Plus } from '@lucide/vue'
+import { AsyncState, Badge, Button, Card, Checkbox, ConfirmDialog, PageHeader, Slideover, useNotifications } from '@thekestongroup/ui'
 import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
@@ -105,31 +105,31 @@ async function remove() {
       :breadcrumb="[{ label: t('nav.settings'), icon: Globe }, { label: t('domains.title') }]"
       :actions="[{ label: t('domains.add'), icon: Plus, variant: 'primary', onSelect: () => (adding = true) }]"
     />
-    <Card v-if="error"><EmptyState :icon="TriangleAlert" :title="t('domains.couldntLoad')" :description="error" /></Card>
-    <div v-else-if="!domains" class="flex justify-center py-12"><Spinner :label="t('common.loading')" /></div>
-    <Card v-else>
-      <ul class="flex flex-col divide-y divide-ink/10">
-        <li v-for="d in domains" :key="d.id" class="flex flex-col gap-2 py-3 first:pt-0 last:pb-0">
-          <div class="flex flex-wrap items-center gap-2">
-            <span :class="['min-w-0 break-all', d.primary && 'font-bold']">{{ d.domain }}</span>
-            <Badge v-if="d.primary" color="primary" size="sm">{{ t('domains.primary') }}</Badge>
-            <Badge v-if="d.verified" color="green" size="sm">{{ t('domains.statusVerified') }}</Badge>
-            <Badge v-else color="yellow" size="sm">{{ t('domains.statusUnverified') }}</Badge>
-            <Badge v-if="d.override" color="blue" size="sm">{{ t('domains.overrideBadge') }}</Badge>
-            <span class="text-sm text-ink/65">{{ t('domains.users', { count: d.userCount }, d.userCount) }}</span>
-            <span class="flex-1" />
-            <Button v-if="!d.verified" size="sm" :disabled="busy === d.id" @click="verify(d)">{{ t('domains.verify') }}</Button>
-            <Button v-if="d.verified && !d.primary" size="sm" @click="askPrimary(d)">{{ t('domains.makePrimary') }}</Button>
-            <Button v-if="!d.primary" size="sm" :disabled="d.userCount > 0" @click="removeFor = d">{{ t('domains.remove') }}</Button>
-          </div>
-          <p v-if="d.override" class="text-sm text-ink/65">{{ t('domains.overrideBy', { name: d.verifiedByName || '—' }) }}</p>
-          <div v-if="d.record" class="rounded-md bg-ink/5 p-3 text-sm">
-            <p>{{ t('domains.recordIntro', { domain: d.domain }) }}</p>
-            <p class="mt-1 font-mono break-all select-all">{{ d.record.name }} TXT {{ d.record.value }}</p>
-          </div>
-        </li>
-      </ul>
-    </Card>
+    <AsyncState card :error="error" :error-title="t('domains.couldntLoad')" :loading="!domains" :loading-label="t('common.loading')">
+      <Card v-if="!(!domains)">
+        <ul class="flex flex-col divide-y divide-ink/10">
+          <li v-for="d in domains" :key="d.id" class="flex flex-col gap-2 py-3 first:pt-0 last:pb-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <span :class="['min-w-0 break-all', d.primary && 'font-bold']">{{ d.domain }}</span>
+              <Badge v-if="d.primary" color="primary" size="sm">{{ t('domains.primary') }}</Badge>
+              <Badge v-if="d.verified" color="green" size="sm">{{ t('domains.statusVerified') }}</Badge>
+              <Badge v-else color="yellow" size="sm">{{ t('domains.statusUnverified') }}</Badge>
+              <Badge v-if="d.override" color="blue" size="sm">{{ t('domains.overrideBadge') }}</Badge>
+              <span class="text-sm text-ink/65">{{ t('domains.users', { count: d.userCount }, d.userCount) }}</span>
+              <span class="flex-1" />
+              <Button v-if="!d.verified" size="sm" :disabled="busy === d.id" @click="verify(d)">{{ t('domains.verify') }}</Button>
+              <Button v-if="d.verified && !d.primary" size="sm" @click="askPrimary(d)">{{ t('domains.makePrimary') }}</Button>
+              <Button v-if="!d.primary" size="sm" :disabled="d.userCount > 0" @click="removeFor = d">{{ t('domains.remove') }}</Button>
+            </div>
+            <p v-if="d.override" class="text-sm text-ink/65">{{ t('domains.overrideBy', { name: d.verifiedByName || '—' }) }}</p>
+            <div v-if="d.record" class="rounded-md bg-ink/5 p-3 text-sm">
+              <p>{{ t('domains.recordIntro', { domain: d.domain }) }}</p>
+              <p class="mt-1 font-mono break-all select-all">{{ d.record.name }} TXT {{ d.record.value }}</p>
+            </div>
+          </li>
+        </ul>
+      </Card>
+    </AsyncState>
 
     <AddDomainSlideover v-model:open="adding" :org-id="orgId" :can-override="canOverride" @added="load" />
 
@@ -143,11 +143,15 @@ async function remove() {
       </template>
     </Slideover>
 
-    <Slideover :open="!!removeFor" :title="t('domains.removeTitle', { domain: removeFor?.domain })" :description="t('domains.removeDescription')" @update:open="(o?: boolean) => !o && (removeFor = undefined)">
-      <template #footer="{ close }">
-        <Button :disabled="confirming" @click="close">{{ t('common.cancel') }}</Button>
-        <Button variant="primary" :disabled="confirming" @click="remove">{{ t('domains.remove') }}</Button>
-      </template>
-    </Slideover>
+    <ConfirmDialog
+      :open="!!removeFor"
+      :title="t('domains.removeTitle', { domain: removeFor?.domain })"
+      :description="t('domains.removeDescription')"
+      :confirm-label="t('domains.remove')"
+      danger
+      :status="confirming ? 'loading' : 'idle'"
+      @update:open="(o: boolean) => !o && (removeFor = undefined)"
+      @confirm="remove"
+    />
   </div>
 </template>
