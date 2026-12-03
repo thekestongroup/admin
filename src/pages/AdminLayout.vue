@@ -33,6 +33,10 @@ import { pendingRequests, refreshRequestCount } from '../lib/requests'
 import { activeIncidents, loadHealth, loadMessages, unreadMessages } from '../lib/platform'
 import { I18nT, useI18n } from 'vue-i18n'
 
+// Keston Admin's mark beside its name in the header (white in dark mode).
+// public/brand also has the app icon, which Keston ID shows when signing in.
+const brandLogo = { light: '/brand/admin-logo.svg', dark: '/brand/admin-mono-white.svg' }
+
 const { t } = useI18n()
 
 // The footer's name, version and build: the last two are put in at build time (see vite.config.ts).
@@ -285,6 +289,7 @@ function accountSettings() {
     v-else
     :title="t('layout.appName')"
     :title-to="homeTo"
+    :header="{ logo: brandLogo }"
     :sections="nav"
     :user="user"
     :link-component="RouterLink"
