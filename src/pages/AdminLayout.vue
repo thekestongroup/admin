@@ -35,7 +35,8 @@ import { I18nT, useI18n } from 'vue-i18n'
 
 // Keston Admin's mark beside its name in the header (white in dark mode).
 // public/brand also has the app icon, which Keston ID shows when signing in.
-const brandLogo = { light: '/brand/admin-logo.svg', dark: '/brand/admin-mono-white.svg' }
+// In colour in light and dark mode.
+const brandLogo = '/brand/admin-logo.svg'
 
 const { t } = useI18n()
 
