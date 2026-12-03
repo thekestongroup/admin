@@ -2,7 +2,7 @@ import { nextTick } from 'vue'
 import { createRouter, createWebHistory } from 'vue-router'
 import { landingOrganisation, loadMe } from './lib/api'
 import { t } from './i18n'
-import { currentUser, signIn } from './lib/auth'
+import { currentUser, loginHint, signIn, userManager, withoutLoginHint } from './lib/auth'
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -180,10 +180,17 @@ export const router = createRouter({
 // Everything but the callback needs signing in with Keston ID.
 router.beforeEach(async (to) => {
   if (to.meta.public) return
-  if (!(await currentUser())) {
+  const user = await currentUser()
+  // Sent here for a different account (?login_hint, e.g. from another Keston
+  // app's launcher): sign in again as that one. Keston ID doesn't ask if it's
+  // signed in there.
+  const hint = loginHint(to.fullPath)
+  if (!user || (hint && hint.toLowerCase() !== String(user.profile.email ?? '').toLowerCase())) {
+    if (user) await userManager.removeUser()
     await signIn(to.fullPath)
     return false
   }
+  if (hint) return withoutLoginHint(to.fullPath)
 })
 
 router.afterEach((to, from) => {

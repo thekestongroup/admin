@@ -38,9 +38,39 @@ export async function currentUser(): Promise<User | null> {
   return user && !user.expired ? user : null
 }
 
-/** Off to Keston ID to sign in, coming back to where we were. */
+// Set on signing out, so the next sign-in starts at Keston ID's account
+// chooser. sessionStorage: this tab only, and it outlives the trip to Keston
+// ID and back.
+const SIGNED_OUT = 'keston-admin-signed-out'
+
+/** ?login_hint=email: the account to sign in as, e.g. from another Keston app's launcher. */
+export function loginHint(path = window.location.pathname + window.location.search): string | undefined {
+  const hint = new URL(path, window.location.origin).searchParams.get('login_hint')?.trim()
+  return hint || undefined
+}
+
+/** The path without ?login_hint, so it isn't carried around after signing in. */
+export function withoutLoginHint(path: string): string {
+  const url = new URL(path, window.location.origin)
+  url.searchParams.delete('login_hint')
+  return url.pathname + url.search + url.hash
+}
+
+/**
+ * Off to Keston ID to sign in, coming back to where we were. With a login
+ * hint (?login_hint), Keston ID carries on as that account if it's signed in
+ * there, without asking which. Just after signing out, it asks: the account
+ * chooser, even with one account left.
+ */
 export function signIn(returnTo = window.location.pathname + window.location.search) {
-  return userManager.signinRedirect({ state: { returnTo } })
+  const hint = loginHint(returnTo)
+  const signedOut = sessionStorage.getItem(SIGNED_OUT) !== null
+  sessionStorage.removeItem(SIGNED_OUT)
+  return userManager.signinRedirect({
+    state: { returnTo: withoutLoginHint(returnTo) },
+    ...(signedOut ? { prompt: 'select_account' } : {}),
+    ...(hint && !signedOut ? { login_hint: hint } : {}),
+  })
 }
 
 /**
@@ -60,6 +90,12 @@ export async function signInAsActiveAccount(returnTo: string) {
   return userManager.signinRedirect({ prompt: 'none', state: { returnTo } })
 }
 
+/**
+ * Signs the active account out of Keston ID and its apps. Coming back here
+ * goes straight to Keston ID's account chooser (signIn), to pick another
+ * account or sign in again.
+ */
 export function signOut() {
+  sessionStorage.setItem(SIGNED_OUT, '1')
   return userManager.signoutRedirect()
 }
