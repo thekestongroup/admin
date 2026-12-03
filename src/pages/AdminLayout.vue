@@ -307,7 +307,7 @@ function accountSettings() {
     <template #organisation="{ close }">
       <button
         type="button"
-        class="flex w-full items-center gap-2 px-4 py-3 text-left text-sm hover:bg-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
+        class="flex w-full items-center gap-2 p-3 text-left text-sm hover:bg-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
         :aria-label="t('switcher.switchOrganisation')"
         @click="close(); switcherOpen = true"
       >
