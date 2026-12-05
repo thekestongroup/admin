@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Activity, AppWindow, BellRing, Building2, Globe, ChevronRight, CreditCard, House, Inbox, KeyRound, LifeBuoy, ListChecks, Megaphone, ScrollText, Settings, ShieldCheck, Users, UsersRound } from '@lucide/vue'
+import { Activity, AppWindow, BellRing, Globe, CreditCard, House, Inbox, KeyRound, LifeBuoy, ListChecks, Megaphone, ScrollText, Settings, ShieldCheck, Users, UsersRound } from '@lucide/vue'
 import {
   Alert,
   AppShell,
@@ -15,7 +15,6 @@ import {
 } from '@thekestongroup/ui'
 import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
-import OrgSwitcher from '../components/OrgSwitcher.vue'
 import PromptsPopup from '../components/PromptsPopup.vue'
 import {
   ApiError,
@@ -113,9 +112,9 @@ async function answered() {
   org.value = orgId.value ? await api.organisation(orgId.value).catch(() => undefined) : undefined
 }
 
-// The organisations you can open (home, and guest in), for the switcher.
+// The organisations you can open (home, and guest in): whether you can use
+// Keston Admin at all. You choose which one in Keston ID's account chooser.
 const mine = ref<MyOrganisation[]>([])
-const switcherOpen = ref(false)
 async function loadMine() {
   mine.value = (await api.myOrganisations().catch(() => undefined))?.organisations ?? []
 }
@@ -152,16 +151,17 @@ onUnmounted(() => clearInterval(timer))
 
 // ── Sidebar ─────────────────────────────────────────────────────────────────
 
-// The organisation in the URL (or a global admin's own), for the sidebar.
+// The organisation in the URL, otherwise the one you chose in Keston ID's
+// account chooser (your own, or one you're a guest in), for the sidebar.
 const orgId = computed(
   () =>
     (route.params.orgId as string | undefined) ??
-    (me.value && (me.value.platformAdmin || me.value.permissions.length)
-      ? me.value.organisation.id
-      : mine.value.find((o) => o.canManage)?.id),
+    (me.value?.activeOrganisation.kind === 'guest'
+      ? me.value.activeOrganisation.id
+      : me.value && (me.value.platformAdmin || me.value.permissions.length)
+        ? me.value.organisation.id
+        : mine.value.find((o) => o.canManage)?.id),
 )
-/** You're a guest in the organisation open now (not your own). */
-const guestHere = computed(() => !!orgId.value && !!me.value && orgId.value !== me.value.organisation.id && mine.value.some((o) => o.id === orgId.value))
 const org = ref<Organisation>()
 watch(
   orgId,
@@ -254,14 +254,15 @@ const homeTo = computed(() => {
   return id ? `/organisations/${id}` : '/'
 })
 
+/** The organisation you're looking at, named at the top of the account menu. */
+const currentName = computed(() => org.value?.name ?? me.value?.activeOrganisation.name ?? me.value?.organisation.name ?? '')
+
 const user = computed(() =>
   me.value
-    ? { name: me.value.user.name, email: me.value.user.email, organisation: me.value.organisation.name, avatar: me.value.user.avatar }
+    ? { name: me.value.user.name, email: me.value.user.email, organisation: currentName.value, avatar: me.value.user.avatar }
     : undefined,
 )
 
-/** The organisation you're looking at, named in the account menu. */
-const currentName = computed(() => org.value?.name ?? me.value?.organisation.name ?? '')
 
 function accountSettings() {
   // Your own account (password, MFA, profile) is in Keston ID.
@@ -304,22 +305,6 @@ function accountSettings() {
     <template #header-trailing>
       <NotificationPane :notifications="notifications" />
     </template>
-    <!-- The organisation switcher: replaces the plain organisation heading at the top of the account menu. -->
-    <template #organisation="{ close }">
-      <button
-        type="button"
-        class="flex w-full items-center gap-2 p-3 text-left text-sm transition-colors hover:bg-hover pointer-coarse:min-h-11 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
-        :aria-label="t('switcher.switchOrganisation')"
-        @click="close(); switcherOpen = true"
-      >
-        <Building2 class="size-4 shrink-0" aria-hidden="true" />
-        <span class="flex min-w-0 flex-1 flex-col">
-          <span class="truncate font-bold">{{ currentName }}</span>
-          <span class="text-xs text-ink/65">{{ guestHere ? t('switcher.guest') : t('switcher.switchOrganisation') }}</span>
-        </span>
-        <ChevronRight class="size-4 shrink-0" aria-hidden="true" />
-      </button>
-    </template>
     <!-- Using a Keston support account in another organisation. -->
     <Alert v-if="me.user.support" appearance="banner" :icon="LifeBuoy">
       <I18nT :keypath="me.user.expiresAt ? 'layout.supportAccountUntil' : 'layout.supportAccount'" tag="span" scope="global">
@@ -343,7 +328,6 @@ function accountSettings() {
     <!-- A new page for each path; pages whose URL carries filters (Logs)
          watch the query themselves, so typing in a filter isn't lost. -->
     <RouterView :key="route.path" />
-    <OrgSwitcher v-model:open="switcherOpen" :current-id="orgId" />
     <PromptsPopup
       v-model:show="showPrompts"
       :invitations="prompts.guestInvitations"

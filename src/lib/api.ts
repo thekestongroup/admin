@@ -566,7 +566,10 @@ export interface GroupLicences {
 export interface Me {
   user: User
   platformAdmin: boolean
+  /** Your own organisation. */
   organisation: Organisation
+  /** The organisation chosen in Keston ID's account chooser: your own, or one you're a guest in. */
+  activeOrganisation: { id: string; name: string; kind: 'home' | 'guest' | 'support' }
   /** What you can do in your own organisation. */
   permissions: PermissionId[]
 }
