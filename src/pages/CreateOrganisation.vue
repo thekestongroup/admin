@@ -134,9 +134,9 @@ const summary = computed(() => [
 <template>
   <!-- A card in the middle of the page, both ways. -->
   <div class="flex min-h-dvh flex-col items-center justify-center gap-6 bg-background p-4 sm:p-6">
-    <div class="flex items-center gap-2 text-primary-fg">
-      <span class="flex size-8 items-center justify-center rounded bg-primary text-xs font-bold text-white" aria-hidden="true">K</span>
-      <span class="text-lg font-bold">{{ t('createOrg.keston') }}</span>
+    <div class="flex items-center gap-2">
+      <img src="/brand/admin-logo.svg" alt="" class="size-8" />
+      <span class="text-lg font-bold">{{ t('layout.appName') }}</span>
     </div>
     <Card v-if="!created" class="w-full max-w-lg">
       <form class="flex flex-col gap-6" novalidate @submit.prevent="next">

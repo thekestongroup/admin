@@ -19,6 +19,7 @@ import {
   useNotifications,
   FileUpload,
   ResultState,
+  PageSection,
 } from '@thekestongroup/ui'
 import { computed, nextTick, onMounted, ref } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
@@ -271,193 +272,208 @@ const skippedColumns = computed<TableColumn<BulkResult>[]>(() => [
 </script>
 
 <template>
-  <div class="flex max-w-4xl flex-col gap-6 p-4 sm:p-6">
-    <PageHeader
-      :title="t('bulk.addMultiple')"
-      :breadcrumb="[{ label: t('users.title'), to: `/organisations/${orgId}/users` }, { label: t('bulk.addMultiple') }]"
-      :link-component="RouterLink"
-    />
+  <div>
+    <PageSection padding="sm" width="wide" as="div">
+      <PageHeader
+        :title="t('bulk.addMultiple')"
+        :breadcrumb="[{ label: t('users.title'), to: `/organisations/${orgId}/users` }, { label: t('bulk.addMultiple') }]"
+        :link-component="RouterLink"
+      />
+    </PageSection>
 
-    <Card v-if="loadError">
-      <EmptyState :icon="TriangleAlert" :title="t('overview.couldntLoad')" :description="loadError" />
-    </Card>
-    <div v-else-if="!org" class="flex justify-center py-12"><Spinner :label="t('common.loading')" /></div>
+    <PageSection v-if="loadError" padding="sm" width="wide" as="div">
+      <Card>
+        <EmptyState :icon="TriangleAlert" :title="t('overview.couldntLoad')" :description="loadError" />
+      </Card>
+    </PageSection>
+    <PageSection v-else-if="!org" padding="sm" width="wide" as="div">
+      <div class="flex justify-center py-12"><Spinner :label="t('common.loading')" /></div>
+    </PageSection>
 
     <!-- Done -->
     <template v-else-if="results">
-      <Card>
-        <ResultState
-          :type="!added.length ? 'error' : skipped.length ? 'warning' : 'success'"
-          :title="added.length ? t('addUsers.added', { users: plural(added.length) }) : t('addUsers.nobodyAdded')"
-        >
-          <template #description>
-            <template v-if="added.length && shared">{{ t('addUsers.signInShared') }}</template>
-            <template v-else-if="added.length">
-              {{ t('addUsers.giveDetails') }}
-              <template v-if="requireChange">{{ t('addUsers.willChoose') }}</template>
+      <PageSection padding="sm" width="wide" as="div">
+        <Card>
+          <ResultState
+            :type="!added.length ? 'error' : skipped.length ? 'warning' : 'success'"
+            :title="added.length ? t('addUsers.added', { users: plural(added.length) }) : t('addUsers.nobodyAdded')"
+          >
+            <template #description>
+              <template v-if="added.length && shared">{{ t('addUsers.signInShared') }}</template>
+              <template v-else-if="added.length">
+                {{ t('addUsers.giveDetails') }}
+                <template v-if="requireChange">{{ t('addUsers.willChoose') }}</template>
+              </template>
+              <template v-if="skipped.length"> {{ t('addUsers.couldntBeAdded', { users: plural(skipped.length) }) }}</template>
             </template>
-            <template v-if="skipped.length"> {{ t('addUsers.couldntBeAdded', { users: plural(skipped.length) }) }}</template>
-          </template>
-        </ResultState>
-      </Card>
+          </ResultState>
+        </Card>
+      </PageSection>
 
-      <UserDetailsTable
-        v-if="added.length"
-        :results="added"
-        :title="t('addUsers.usersAdded')"
-        :description="canAssign ? t('addUsers.licencesList', { names: productNames || t('common.noneLower') }) : undefined"
-      />
+      <PageSection v-if="added.length" padding="sm" width="wide" as="div">
+        <UserDetailsTable
+          :results="added"
+          :title="t('addUsers.usersAdded')"
+          :description="canAssign ? t('addUsers.licencesList', { names: productNames || t('common.noneLower') }) : undefined"
+        />
+      </PageSection>
 
-      <Card v-if="skipped.length" :title="t('addUsers.notAdded')" padding="none">
-        <Table :columns="skippedColumns" :rows="skipped" :row-key="(_r: BulkResult, i: number) => i" size="sm" :caption="t('addUsers.usersNotAdded')" />
-      </Card>
+      <PageSection v-if="skipped.length" padding="sm" width="wide" as="div">
+        <Card :title="t('addUsers.notAdded')" padding="none">
+          <Table :columns="skippedColumns" :rows="skipped" :row-key="(_r: BulkResult, i: number) => i" size="sm" :caption="t('addUsers.usersNotAdded')" />
+        </Card>
+      </PageSection>
 
-      <div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-        <Button @click="startAgain">{{ t('addUsers.addMore') }}</Button>
-        <Button variant="primary" :as="RouterLink" :to="`/organisations/${orgId}/users`">{{ t('common.done') }}</Button>
-      </div>
+      <PageSection padding="sm" width="wide" as="div">
+        <div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <Button @click="startAgain">{{ t('addUsers.addMore') }}</Button>
+          <Button variant="primary" :as="RouterLink" :to="`/organisations/${orgId}/users`">{{ t('common.done') }}</Button>
+        </div>
+      </PageSection>
     </template>
 
     <!-- Steps -->
-    <Card v-else>
-      <form class="flex flex-col gap-6" novalidate @submit.prevent="next">
-        <Steps v-if="steps.length > 1" :steps="steps" :step="step" :label="t('bulk.addMultiple')" />
+    <PageSection v-else padding="sm" width="wide" as="div">
+      <Card>
+        <form class="flex flex-col gap-6" novalidate @submit.prevent="next">
+          <Steps v-if="steps.length > 1" :steps="steps" :step="step" :label="t('bulk.addMultiple')" />
 
-        <!-- Users -->
-        <div v-if="step === 0" class="flex flex-col gap-4">
-          <div class="flex flex-col gap-1">
-            <h2 ref="heading" tabindex="-1" class="text-xl font-bold outline-none">{{ t('addUsers.title') }}</h2>
-            <p class="text-sm text-ink/65">{{ t('addUsers.description', { max: MAX }) }}</p>
-          </div>
+          <!-- Users -->
+          <div v-if="step === 0" class="flex flex-col gap-4">
+            <div class="flex flex-col gap-1">
+              <h2 ref="heading" tabindex="-1" class="text-xl font-bold outline-none">{{ t('addUsers.title') }}</h2>
+              <p class="text-sm text-ink/65">{{ t('addUsers.description', { max: MAX }) }}</p>
+            </div>
 
-          <!-- A table of fields: the headings once, each field labelled for
-               screen readers ("First name, user 2"). Scrolls sideways on
-               narrow screens. -->
-          <div class="-m-1 overflow-x-auto p-1">
-            <div
-              class="grid grid-cols-[repeat(3,minmax(--spacing(36),1fr))_auto_minmax(--spacing(44),1fr)_auto] items-start gap-x-2 gap-y-3"
-            >
-              <p class="text-sm" aria-hidden="true">{{ t('addUser.firstName') }}</p>
-              <p class="text-sm" aria-hidden="true">{{ t('addUser.lastName') }}</p>
-              <p class="text-sm" aria-hidden="true">{{ t('addUser.username') }}</p>
-              <span />
-              <div class="flex items-center gap-2">
-                <p class="text-sm" aria-hidden="true">{{ t('organisations.columns.domain') }}</p>
-                <Popover v-if="domains.length">
-                  <Button size="sm" variant="ghost">{{ t('addUsers.changeAll') }}</Button>
-                  <template #content="{ close }">
-                    <div class="flex w-72 flex-col gap-3 p-4">
-                      <Select v-model="allDomain" :label="t('addUsers.domainForEvery')" :options="domainOptions" :placeholder="t('addUsers.chooseDomain')" />
-                      <div class="flex justify-end gap-2">
-                        <Button @click="close">{{ t('common.cancel') }}</Button>
-                        <Button variant="primary" :disabled="!allDomain" @click="changeAllDomains(); close()">{{ t('addUsers.changeAllConfirm') }}</Button>
+            <!-- A table of fields: the headings once, each field labelled for
+                 screen readers ("First name, user 2"). Scrolls sideways on
+                 narrow screens. -->
+            <div class="-m-1 overflow-x-auto p-1">
+              <div
+                class="grid grid-cols-[repeat(3,minmax(--spacing(36),1fr))_auto_minmax(--spacing(44),1fr)_auto] items-start gap-x-2 gap-y-3"
+              >
+                <p class="text-sm" aria-hidden="true">{{ t('addUser.firstName') }}</p>
+                <p class="text-sm" aria-hidden="true">{{ t('addUser.lastName') }}</p>
+                <p class="text-sm" aria-hidden="true">{{ t('addUser.username') }}</p>
+                <span />
+                <div class="flex items-center gap-2">
+                  <p class="text-sm" aria-hidden="true">{{ t('organisations.columns.domain') }}</p>
+                  <Popover v-if="domains.length">
+                    <Button size="sm" variant="ghost">{{ t('addUsers.changeAll') }}</Button>
+                    <template #content="{ close }">
+                      <div class="flex w-72 flex-col gap-3 p-4">
+                        <Select v-model="allDomain" :label="t('addUsers.domainForEvery')" :options="domainOptions" :placeholder="t('addUsers.chooseDomain')" />
+                        <div class="flex justify-end gap-2">
+                          <Button @click="close">{{ t('common.cancel') }}</Button>
+                          <Button variant="primary" :disabled="!allDomain" @click="changeAllDomains(); close()">{{ t('addUsers.changeAllConfirm') }}</Button>
+                        </div>
                       </div>
-                    </div>
-                  </template>
-                </Popover>
-              </div>
-              <span />
+                    </template>
+                  </Popover>
+                </div>
+                <span />
 
-              <div v-for="(r, i) in rows" :key="r.key" role="group" :aria-label="t('addUsers.userN', { n: i + 1 })" class="contents">
-                <Input
-                  :data-field="`first-${r.key}`"
-                  v-model="r.first"
-                  :label="t('addUsers.fieldFor', { field: t('addUser.firstName'), n: i + 1 })"
-                  hide-label
-                  autocomplete="off"
-                  :error-text="r.errors.first"
-                  @update:model-value="suggest(r)"
-                />
-                <Input v-model="r.last" :label="t('addUsers.fieldFor', { field: t('addUser.lastName'), n: i + 1 })" hide-label autocomplete="off" @update:model-value="suggest(r)" />
-                <Input
-                  :data-field="`username-${r.key}`"
-                  :model-value="r.username"
-                  :label="t('addUsers.fieldFor', { field: t('addUser.username'), n: i + 1 })"
-                  hide-label
-                  autocapitalize="off"
-                  spellcheck="false"
-                  autocomplete="off"
-                  :error-text="r.errors.username"
-                  @update:model-value="typedUsername(r, String($event ?? ''))"
-                />
-                <span class="flex h-9.5 items-center text-sm text-ink/65" aria-hidden="true">@</span>
-                <Select v-model="r.domain" :label="t('addUsers.fieldFor', { field: t('organisations.columns.domain'), n: i + 1 })" hide-label :options="domainOptions" />
-                <Button variant="ghost" square :aria-label="t('addUsers.removeUserN', { n: i + 1 })" @click="removeRow(r)">
-                  <X />
-                </Button>
+                <div v-for="(r, i) in rows" :key="r.key" role="group" :aria-label="t('addUsers.userN', { n: i + 1 })" class="contents">
+                  <Input
+                    :data-field="`first-${r.key}`"
+                    v-model="r.first"
+                    :label="t('addUsers.fieldFor', { field: t('addUser.firstName'), n: i + 1 })"
+                    hide-label
+                    autocomplete="off"
+                    :error-text="r.errors.first"
+                    @update:model-value="suggest(r)"
+                  />
+                  <Input v-model="r.last" :label="t('addUsers.fieldFor', { field: t('addUser.lastName'), n: i + 1 })" hide-label autocomplete="off" @update:model-value="suggest(r)" />
+                  <Input
+                    :data-field="`username-${r.key}`"
+                    :model-value="r.username"
+                    :label="t('addUsers.fieldFor', { field: t('addUser.username'), n: i + 1 })"
+                    hide-label
+                    autocapitalize="off"
+                    spellcheck="false"
+                    autocomplete="off"
+                    :error-text="r.errors.username"
+                    @update:model-value="typedUsername(r, String($event ?? ''))"
+                  />
+                  <span class="flex h-9.5 items-center text-sm text-ink/65" aria-hidden="true">@</span>
+                  <Select v-model="r.domain" :label="t('addUsers.fieldFor', { field: t('organisations.columns.domain'), n: i + 1 })" hide-label :options="domainOptions" />
+                  <Button variant="ghost" square :aria-label="t('addUsers.removeUserN', { n: i + 1 })" @click="removeRow(r)">
+                    <X />
+                  </Button>
+                </div>
               </div>
             </div>
-          </div>
 
-          <div class="flex flex-col gap-1">
-            <div>
-              <FileUpload :label="t('addUsers.csv.button')" accept=".csv,text/csv" @select="importCsv" />
+            <div class="flex flex-col gap-1">
+              <div>
+                <FileUpload :label="t('addUsers.csv.button')" accept=".csv,text/csv" @select="importCsv" />
+              </div>
+              <p class="text-xs text-ink/65">{{ t('addUsers.csv.help') }} {{ csvHint }}</p>
             </div>
-            <p class="text-xs text-ink/65">{{ t('addUsers.csv.help') }} {{ csvHint }}</p>
-          </div>
 
-          <div class="flex flex-wrap items-center gap-3">
-            <Button :disabled="rows.length >= MAX" @click="addRow">
-              <template #leading><Plus /></template>
-              {{ t('addUsers.addAnother') }}
-            </Button>
-            <p class="text-sm text-ink/65">{{ t('addUsers.toAdd', { users: plural(people.length) }) }}</p>
-          </div>
-          <p v-if="usersError" class="text-sm text-red-fg" role="alert">{{ usersError }}</p>
+            <div class="flex flex-wrap items-center gap-3">
+              <Button :disabled="rows.length >= MAX" @click="addRow">
+                <template #leading><Plus /></template>
+                {{ t('addUsers.addAnother') }}
+              </Button>
+              <p class="text-sm text-ink/65">{{ t('addUsers.toAdd', { users: plural(people.length) }) }}</p>
+            </div>
+            <p v-if="usersError" class="text-sm text-red-fg" role="alert">{{ usersError }}</p>
 
-          <Checkbox
-            v-model="autoPassword"
-            :label="t('password.auto')"
-            :description="t('addUsers.autoDescription')"
-          />
-          <template v-if="!autoPassword">
-            <Notification
-              type="warning"
-              :title="t('bulk.resetPassword.sameTitle')"
-              :description="t('addUsers.sameDescription')"
-              :dismissible="false"
+            <Checkbox
+              v-model="autoPassword"
+              :label="t('password.auto')"
+              :description="t('addUsers.autoDescription')"
             />
-            <PasswordField v-model="sharedPassword" v-model:valid="sharedValid" v-model:invalid="passwordInvalid" :organisation-id="orgId" :error-text="passwordError" />
-          </template>
-          <Checkbox
-            v-model="requireChange"
-            :label="t('addUsers.requireChange')"
-            :description="t('password.requireChangeDescription')"
-          />
-        </div>
-
-        <!-- Licences -->
-        <div v-else class="flex flex-col gap-4">
-          <div class="flex flex-col gap-1">
-            <h2 ref="heading" tabindex="-1" class="text-xl font-bold outline-none">{{ t('licences.title') }}</h2>
-            <p class="text-sm text-ink/65">{{ t('addUsers.licencesDescription', { users: plural(people.length) }) }}</p>
+            <template v-if="!autoPassword">
+              <Notification
+                type="warning"
+                :title="t('bulk.resetPassword.sameTitle')"
+                :description="t('addUsers.sameDescription')"
+                :dismissible="false"
+              />
+              <PasswordField v-model="sharedPassword" v-model:valid="sharedValid" v-model:invalid="passwordInvalid" :organisation-id="orgId" :error-text="passwordError" />
+            </template>
+            <Checkbox
+              v-model="requireChange"
+              :label="t('addUsers.requireChange')"
+              :description="t('password.requireChangeDescription')"
+            />
           </div>
-          <EmptyState v-if="!products?.length" size="sm" :title="t('licences.none')" class="p-0" />
-          <CheckboxGroup
-            v-else
-            v-model="licences"
-            :label="t('licences.title')"
-            hide-label
-            :options="products.map((p) => licenceOption(t, p))"
-          />
-          <p v-for="p in short" :key="p.id" class="text-sm text-ink/65">
-            {{ t('licences.notEnough', { name: p.name, available: p.available, users: people.length }) }}
-          </p>
-          <p v-if="usersError" class="text-sm text-red-fg" role="alert">{{ usersError }}</p>
-        </div>
 
-        <div class="flex items-center justify-between gap-2">
-          <Button v-if="step > 0" :disabled="status !== 'idle'" @click="previous">
-            <template #leading><ArrowLeft /></template>
-            {{ t('common.previous') }}
-          </Button>
-          <Button v-else :as="RouterLink" :to="`/organisations/${orgId}/users`">{{ t('common.cancel') }}</Button>
-          <Button type="submit" variant="primary" :status="status" :loading-text="t('addUser.adding')">
-            {{ last ? t('addUsers.addUsers', { users: plural(people.length) }) : t('common.next') }}
-            <template v-if="!last" #trailing><ArrowRight /></template>
-          </Button>
-        </div>
-      </form>
-    </Card>
+          <!-- Licences -->
+          <div v-else class="flex flex-col gap-4">
+            <div class="flex flex-col gap-1">
+              <h2 ref="heading" tabindex="-1" class="text-xl font-bold outline-none">{{ t('licences.title') }}</h2>
+              <p class="text-sm text-ink/65">{{ t('addUsers.licencesDescription', { users: plural(people.length) }) }}</p>
+            </div>
+            <EmptyState v-if="!products?.length" size="sm" :title="t('licences.none')" class="p-0" />
+            <CheckboxGroup
+              v-else
+              v-model="licences"
+              :label="t('licences.title')"
+              hide-label
+              :options="products.map((p) => licenceOption(t, p))"
+            />
+            <p v-for="p in short" :key="p.id" class="text-sm text-ink/65">
+              {{ t('licences.notEnough', { name: p.name, available: p.available, users: people.length }) }}
+            </p>
+            <p v-if="usersError" class="text-sm text-red-fg" role="alert">{{ usersError }}</p>
+          </div>
+
+          <div class="flex items-center justify-between gap-2">
+            <Button v-if="step > 0" :disabled="status !== 'idle'" @click="previous">
+              <template #leading><ArrowLeft /></template>
+              {{ t('common.previous') }}
+            </Button>
+            <Button v-else :as="RouterLink" :to="`/organisations/${orgId}/users`">{{ t('common.cancel') }}</Button>
+            <Button type="submit" variant="primary" :status="status" :loading-text="t('addUser.adding')">
+              {{ last ? t('addUsers.addUsers', { users: plural(people.length) }) : t('common.next') }}
+              <template v-if="!last" #trailing><ArrowRight /></template>
+            </Button>
+          </div>
+        </form>
+      </Card>
+    </PageSection>
   </div>
 </template>

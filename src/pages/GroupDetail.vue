@@ -3,7 +3,6 @@ import { Pencil, Plus, Trash2, TriangleAlert, UsersRound } from '@lucide/vue'
 import {
   Alert,
   Avatar,
-  Breadcrumb,
   Button,
   type ButtonStatus,
   Card,
@@ -17,12 +16,14 @@ import {
   Slideover,
   Spinner,
   useNotifications,
+  PageSection,
 } from '@thekestongroup/ui'
 import { computed, onMounted, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { ApiError, api, type Group, type LicenceIssue, type Permission, type PermissionId, type Product, type User } from '../lib/api'
 import { licenceOption } from '../lib/licences'
 import { useI18n } from 'vue-i18n'
+import { useUnsaved } from '../lib/unsaved'
 
 const { t } = useI18n()
 
@@ -206,125 +207,139 @@ async function deleteGroup() {
     notify({ type: 'error', title: t('groupDetail.couldntDelete'), description: message(e) })
   }
 }
+
+// Closing with changes asks first.
+const unsaved = useUnsaved(renaming, () => newName.value)
 </script>
 
 <template>
-  <div class="flex max-w-4xl flex-col gap-6 p-4 sm:p-6">
-    <Card v-if="error">
-      <EmptyState :icon="TriangleAlert" :title="t('groupDetail.couldntLoad')" :description="error" />
-    </Card>
-    <div v-else-if="!group" class="flex justify-center py-12"><Spinner :label="t('common.loading')" /></div>
+  <div>
+    <PageSection v-if="error" padding="sm" width="wide" as="div">
+      <Card>
+        <EmptyState :icon="TriangleAlert" :title="t('groupDetail.couldntLoad')" :description="error" />
+      </Card>
+    </PageSection>
+    <PageSection v-else-if="!group" padding="sm" width="wide" as="div">
+      <div class="flex justify-center py-12"><Spinner :label="t('common.loading')" /></div>
+    </PageSection>
     <template v-else>
-      <Breadcrumb :items="trail" :link-component="RouterLink" />
-      <PageHeader :title="group.name">
-        <template v-if="has('groups.manage')" #actions>
-          <Button @click="startRename">
-            <template #leading><Pencil /></template>
-            {{ t('groupDetail.rename') }}
-          </Button>
-          <Button v-if="canChangeMembers" variant="danger" @click="deleting = true">
-            <template #leading><Trash2 /></template>
-            {{ t('common.delete') }}
-          </Button>
-        </template>
-      </PageHeader>
-
-      <Card :title="t('groups.columns.users')" :description="t('groupDetail.usersDescription', { name: group.name })">
-        <div class="flex flex-col gap-4">
-          <div v-if="canChangeMembers" class="flex items-start gap-2">
-            <Select v-model="choice" :label="t('groupDetail.addUser')" :options="options" :placeholder="t('groupDetail.chooseUser')" class="flex-1" />
-            <Button class="mt-6.5 shrink-0" :disabled="!choice" :status="adding ? 'loading' : 'idle'" :loading-text="t('addUser.adding')" @click="add">
-              <template #leading><Plus /></template>
-              {{ t('common.add') }}
+      <PageSection padding="sm" width="wide" as="div">
+        <PageHeader :breadcrumb="trail" :link-component="RouterLink" :title="group.name">
+          <template v-if="has('groups.manage')" #actions>
+            <Button @click="startRename">
+              <template #leading><Pencil /></template>
+              {{ t('groupDetail.rename') }}
             </Button>
-          </div>
-          <EmptyState
-            v-if="!members.length"
-            size="sm"
-            :icon="UsersRound"
-            :title="t('groupDetail.noUsers')"
-            class="p-0"
-          />
-          <ul v-else class="flex flex-col divide-y divide-ink/10">
-            <li v-for="m in members" :key="m.id" class="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
-              <Avatar :user="{ name: m.name, avatar: m.avatar }" size="sm" decorative />
-              <span class="flex min-w-0 flex-1 flex-col">
-                <span class="truncate text-sm font-bold">{{ m.name }}</span>
-                <span class="truncate text-xs text-ink/65">{{ m.email }}</span>
-              </span>
-              <Button v-if="canChangeMembers" size="sm" variant="ghost" :status="removing === m.id ? 'loading' : 'idle'" @click="remove(m)">
-                {{ t('common.remove') }}<span class="sr-only"> {{ m.name }}</span>
-              </Button>
-            </li>
-          </ul>
-        </div>
-      </Card>
-
-      <Card :title="t('licences.group.title')" :description="t('licences.group.description', { name: group.name })">
-        <div class="flex flex-col gap-4">
-          <EmptyState v-if="licenceError" size="sm" :title="t('licences.group.couldntLoad')" :description="licenceError" class="p-0" />
-          <template v-else>
-            <Alert v-if="issues.length" type="error" :title="t('licences.group.noSeatsTitle')" live>
-              <p>{{ t('licences.group.noSeatsDescription', { products: [...new Set(issues.flatMap((i) => i.products.map(productName)))].join(', ') }) }}</p>
-              <ul class="mt-1 list-disc pl-5">
-                <li v-for="i in issues" :key="i.userId">
-                  <Link :as="RouterLink" :to="`/organisations/${orgId}/users/${i.userId}?tab=licences`">
-                    {{ t('licences.group.noSeatsItem', { name: i.name, products: i.products.map(productName).join(', ') }) }}
-                  </Link>
-                </li>
-              </ul>
-            </Alert>
-            <CheckboxGroup
-              v-model="chosenLicences"
-              :label="t('licences.group.title')"
-              hide-label
-              :options="products.map((p) => ({ ...licenceOption(t, p, true), disabled: !canLicence }))"
-            />
+            <Button v-if="canChangeMembers" variant="danger" @click="deleting = true">
+              <template #leading><Trash2 /></template>
+              {{ t('common.delete') }}
+            </Button>
           </template>
-        </div>
-        <template v-if="canLicence && !licenceError" #footer>
-          <Button
-            variant="primary"
-            v-model:status="licenceStatus"
-            :disabled="!licencesChanged && licenceStatus === 'idle'"
-            :loading-text="t('common.saving')"
-            :success-text="t('common.saved')"
-            @click="saveLicences"
-          >
-            {{ t('licences.group.save') }}
-          </Button>
-        </template>
-      </Card>
+        </PageHeader>
+      </PageSection>
 
-      <Card
-        :title="t('groupDetail.permissions')"
-        :description="t('groupDetail.permissionsDescription', { name: group.name })"
-      >
-        <div class="flex flex-col gap-4">
-          <p v-if="!has('permissions.assign')" class="text-sm text-ink/65">
-            {{ t('groupDetail.needGive') }}
-          </p>
-          <p v-else-if="!coversGroup" class="text-sm text-ink/65">
-            {{ t('groupDetail.cantCover') }}
-          </p>
-          <CheckboxGroup v-model="chosen" :label="t('groupDetail.permissions')" hide-label :options="permissionOptions" />
-        </div>
-        <template v-if="canAssign" #footer>
-          <Button
-            variant="primary"
-            v-model:status="permStatus"
-            :disabled="!changed && permStatus === 'idle'"
-            :loading-text="t('common.saving')"
-            :success-text="t('common.saved')"
-            @click="savePermissions"
-          >
-            {{ t('groupDetail.savePermissions') }}
-          </Button>
-        </template>
-      </Card>
+      <PageSection padding="sm" width="wide" as="div">
+        <Card :title="t('groups.columns.users')" :description="t('groupDetail.usersDescription', { name: group.name })">
+          <div class="flex flex-col gap-4">
+            <div v-if="canChangeMembers" class="flex items-start gap-2">
+              <Select v-model="choice" :label="t('groupDetail.addUser')" :options="options" :placeholder="t('groupDetail.chooseUser')" class="flex-1" />
+              <Button class="mt-6.5 shrink-0" :disabled="!choice" :status="adding ? 'loading' : 'idle'" :loading-text="t('addUser.adding')" @click="add">
+                <template #leading><Plus /></template>
+                {{ t('common.add') }}
+              </Button>
+            </div>
+            <EmptyState
+              v-if="!members.length"
+              size="sm"
+              :icon="UsersRound"
+              :title="t('groupDetail.noUsers')"
+              class="p-0"
+            />
+            <ul v-else class="flex flex-col divide-y divide-ink/10">
+              <li v-for="m in members" :key="m.id" class="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
+                <Avatar :user="{ name: m.name, avatar: m.avatar }" size="sm" decorative />
+                <span class="flex min-w-0 flex-1 flex-col">
+                  <span class="truncate text-sm font-bold">{{ m.name }}</span>
+                  <span class="truncate text-xs text-ink/65">{{ m.email }}</span>
+                </span>
+                <Button v-if="canChangeMembers" size="sm" variant="ghost" :status="removing === m.id ? 'loading' : 'idle'" @click="remove(m)">
+                  {{ t('common.remove') }}<span class="sr-only"> {{ m.name }}</span>
+                </Button>
+              </li>
+            </ul>
+          </div>
+        </Card>
+      </PageSection>
+
+      <PageSection padding="sm" width="wide" as="div">
+        <Card :title="t('licences.group.title')" :description="t('licences.group.description', { name: group.name })">
+          <div class="flex flex-col gap-4">
+            <EmptyState v-if="licenceError" size="sm" :title="t('licences.group.couldntLoad')" :description="licenceError" class="p-0" />
+            <template v-else>
+              <Alert v-if="issues.length" type="error" :title="t('licences.group.noSeatsTitle')" live>
+                <p>{{ t('licences.group.noSeatsDescription', { products: [...new Set(issues.flatMap((i) => i.products.map(productName)))].join(', ') }) }}</p>
+                <ul class="mt-1 list-disc pl-5">
+                  <li v-for="i in issues" :key="i.userId">
+                    <Link :as="RouterLink" :to="`/organisations/${orgId}/users/${i.userId}?tab=licences`">
+                      {{ t('licences.group.noSeatsItem', { name: i.name, products: i.products.map(productName).join(', ') }) }}
+                    </Link>
+                  </li>
+                </ul>
+              </Alert>
+              <CheckboxGroup
+                v-model="chosenLicences"
+                :label="t('licences.group.title')"
+                hide-label
+                :options="products.map((p) => ({ ...licenceOption(t, p, true), disabled: !canLicence }))"
+              />
+            </template>
+          </div>
+          <template v-if="canLicence && !licenceError" #footer>
+            <Button
+              variant="primary"
+              v-model:status="licenceStatus"
+              :disabled="!licencesChanged && licenceStatus === 'idle'"
+              :loading-text="t('common.saving')"
+              :success-text="t('common.saved')"
+              @click="saveLicences"
+            >
+              {{ t('licences.group.save') }}
+            </Button>
+          </template>
+        </Card>
+      </PageSection>
+
+      <PageSection padding="sm" width="wide" as="div">
+        <Card
+          :title="t('groupDetail.permissions')"
+          :description="t('groupDetail.permissionsDescription', { name: group.name })"
+        >
+          <div class="flex flex-col gap-4">
+            <p v-if="!has('permissions.assign')" class="text-sm text-ink/65">
+              {{ t('groupDetail.needGive') }}
+            </p>
+            <p v-else-if="!coversGroup" class="text-sm text-ink/65">
+              {{ t('groupDetail.cantCover') }}
+            </p>
+            <CheckboxGroup v-model="chosen" :label="t('groupDetail.permissions')" hide-label :options="permissionOptions" />
+          </div>
+          <template v-if="canAssign" #footer>
+            <Button
+              variant="primary"
+              v-model:status="permStatus"
+              :disabled="!changed && permStatus === 'idle'"
+              :loading-text="t('common.saving')"
+              :success-text="t('common.saved')"
+              @click="savePermissions"
+            >
+              {{ t('groupDetail.savePermissions') }}
+            </Button>
+          </template>
+        </Card>
+      </PageSection>
     </template>
 
-    <Slideover v-model:open="renaming" :title="t('groupDetail.renameGroup')" initial-focus="auto">
+    <Slideover :unsaved-changes="unsaved" v-model:open="renaming" :title="t('groupDetail.renameGroup')" initial-focus="auto">
       <template #body>
         <form novalidate @submit.prevent="rename">
           <Input v-model="newName" :label="t('common.name')" :error-text="nameError" />

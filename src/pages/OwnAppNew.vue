@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Breadcrumb, Card, PageHeader, RadioGroup } from '@thekestongroup/ui'
+import { Card, PageHeader, RadioGroup, PageSection } from '@thekestongroup/ui'
 import { computed, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import OwnAppForm from '../components/OwnAppForm.vue'
@@ -31,17 +31,22 @@ async function save(body: OwnAppChanges) {
 </script>
 
 <template>
-  <div class="flex max-w-3xl flex-col gap-6 p-4 sm:p-6">
-    <Breadcrumb :items="trail" :link-component="RouterLink" />
-    <PageHeader
-      :title="t('apps.addApp')"
-      :description="t('ownAppNew.description')"
-    />
-    <Card>
-      <RadioGroup v-model="protocol" :label="t('ownAppNew.how')" :helper="t('ownAppNew.howHelper')" :options="protocols" />
-    </Card>
-    <Card>
-      <OwnAppForm :key="protocol" :protocol="protocol" :submit-label="t('ownAppNew.submit')" :save="save" />
-    </Card>
+  <div>
+    <PageSection padding="sm" width="narrow" as="div">
+      <PageHeader :breadcrumb="trail" :link-component="RouterLink"
+        :title="t('apps.addApp')"
+        :description="t('ownAppNew.description')"
+      />
+    </PageSection>
+    <PageSection padding="sm" width="narrow" as="div">
+      <Card>
+        <RadioGroup v-model="protocol" :label="t('ownAppNew.how')" :helper="t('ownAppNew.howHelper')" :options="protocols" />
+      </Card>
+    </PageSection>
+    <PageSection padding="sm" width="narrow" as="div">
+      <Card>
+        <OwnAppForm :key="protocol" :protocol="protocol" :submit-label="t('ownAppNew.submit')" :save="save" />
+      </Card>
+    </PageSection>
   </div>
 </template>

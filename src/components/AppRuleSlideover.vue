@@ -4,6 +4,7 @@ import { Button, type ButtonStatus, Chip, Input, RadioGroup, Select, Slideover }
 import { computed, reactive, ref, watch } from 'vue'
 import { ApiError, api, type AppMode, type AppRule, type AppRuleOptions } from '../lib/api'
 import { useI18n } from 'vue-i18n'
+import { useUnsaved } from '../lib/unsaved'
 
 const { t } = useI18n()
 
@@ -75,10 +76,14 @@ async function save() {
     else errors.name = e instanceof Error ? e.message : String(e)
   }
 }
+
+// Closing with changes asks first.
+const unsaved = useUnsaved(open, () => [form, newRange.value])
 </script>
 
 <template>
   <Slideover
+    :unsaved-changes="unsaved"
     v-model:open="open"
     :title="rule ? t('apps.rule.changeTitle') : t('apps.rule.addTitle')"
     :description="t('apps.rule.description')"

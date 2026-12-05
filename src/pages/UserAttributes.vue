@@ -16,11 +16,13 @@ import {
   Table,
   type TableColumn,
   useNotifications,
+  PageSection,
 } from '@thekestongroup/ui'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { ApiError, api, type AttributeType, type UserAttribute } from '../lib/api'
+import { useUnsaved } from '../lib/unsaved'
 
 const { t } = useI18n()
 
@@ -112,34 +114,41 @@ async function remove() {
     notify({ type: 'error', title: t('userAttributes.couldntDelete'), description: message(e) })
   }
 }
+
+// Closing with changes asks first.
+const unsaved = useUnsaved(open, () => form)
 </script>
 
 <template>
-  <div class="flex max-w-4xl flex-col gap-6 p-4 sm:p-6">
-    <PageHeader
-      :title="t('userAttributes.title')"
-      :description="t('userAttributes.description')"
-      :toolbar="[{ label: t('userAttributes.add'), icon: Plus, onSelect: () => start() }]"
-    />
-    <AsyncState card :error="error" :error-title="t('userAttributes.couldntLoad')" :loading="!attributes" :loading-label="t('common.loading')">
-      <Card v-if="!(!attributes)" padding="none">
-        <Table :columns="columns" :rows="attributes" row-key="id" :caption="t('userAttributes.title')">
-          <template #cell-key="{ row }"><code class="text-sm">{{ row.key }}</code></template>
-          <template #cell-type="{ row }"><Badge size="sm" color="basic">{{ t(`userAttributes.types.${row.type}`) }}</Badge></template>
-          <template #cell-actions="{ row }">
-            <Button size="sm" variant="ghost" @click="start(row)">
-              <template #leading><Pencil /></template>
-              {{ t('common.change') }}
-            </Button>
-          </template>
-          <template #empty>
-            <EmptyState size="sm" :icon="ListChecks" :title="t('userAttributes.none')" :description="t('userAttributes.noneDescription')" class="p-0" />
-          </template>
-        </Table>
-      </Card>
-    </AsyncState>
+  <div>
+    <PageSection padding="sm" width="wide" as="div">
+      <PageHeader
+        :title="t('userAttributes.title')"
+        :description="t('userAttributes.description')"
+        :toolbar="[{ label: t('userAttributes.add'), icon: Plus, onSelect: () => start() }]"
+      />
+    </PageSection>
+    <PageSection padding="sm" width="wide" as="div">
+      <AsyncState card :error="error" :error-title="t('userAttributes.couldntLoad')" :loading="!attributes" :loading-label="t('common.loading')">
+        <Card v-if="!(!attributes)" padding="none">
+          <Table :columns="columns" :rows="attributes" row-key="id" :caption="t('userAttributes.title')">
+            <template #cell-key="{ row }"><code class="text-sm">{{ row.key }}</code></template>
+            <template #cell-type="{ row }"><Badge size="sm" color="basic">{{ t(`userAttributes.types.${row.type}`) }}</Badge></template>
+            <template #cell-actions="{ row }">
+              <Button size="sm" variant="ghost" @click="start(row)">
+                <template #leading><Pencil /></template>
+                {{ t('common.change') }}
+              </Button>
+            </template>
+            <template #empty>
+              <EmptyState size="sm" :icon="ListChecks" :title="t('userAttributes.none')" :description="t('userAttributes.noneDescription')" class="p-0" />
+            </template>
+          </Table>
+        </Card>
+      </AsyncState>
+    </PageSection>
 
-    <Slideover v-model:open="open" :title="editingId ? t('userAttributes.edit') : t('userAttributes.add')" initial-focus="auto">
+    <Slideover :unsaved-changes="unsaved" v-model:open="open" :title="editingId ? t('userAttributes.edit') : t('userAttributes.add')" initial-focus="auto">
       <template #body>
         <form class="flex flex-col gap-4" novalidate @submit.prevent="save">
           <Input v-model="form.label" :label="t('userAttributes.label')" :error-text="errors.label" />

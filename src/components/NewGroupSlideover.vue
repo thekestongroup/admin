@@ -4,6 +4,7 @@ import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { ApiError, api } from '../lib/api'
+import { useUnsaved } from '../lib/unsaved'
 
 const { t } = useI18n()
 
@@ -40,10 +41,13 @@ async function create() {
     else notify({ type: 'error', title: t('groups.couldntCreate'), description: e instanceof Error ? e.message : String(e) })
   }
 }
+
+// Closing with changes asks first.
+const unsaved = useUnsaved(open, () => name.value)
 </script>
 
 <template>
-  <Slideover v-model:open="open" :title="t('groups.newGroup')" :description="t('groups.newGroupDescription')" initial-focus="auto">
+  <Slideover :unsaved-changes="unsaved" v-model:open="open" :title="t('groups.newGroup')" :description="t('groups.newGroupDescription')" initial-focus="auto">
     <template #body>
       <form id="new-group" novalidate @submit.prevent="create">
         <Input v-model="name" :label="t('common.name')" :placeholder="t('groups.namePlaceholder')" :error-text="nameError" />

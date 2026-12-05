@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { PageHeader, Spinner } from '@thekestongroup/ui'
+import { PageHeader, Spinner, PageSection } from '@thekestongroup/ui'
 import { onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -22,12 +22,20 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="flex max-w-6xl flex-col gap-6 p-4 sm:p-6">
-    <PageHeader :title="t('billing.licences.title')" :description="t('billing.licences.description')" />
-    <div v-if="!me" class="flex justify-center py-12"><Spinner :label="t('common.loading')" /></div>
+  <div>
+    <PageSection padding="sm" width="wide" as="div">
+      <PageHeader :title="t('billing.licences.title')" :description="t('billing.licences.description')" />
+    </PageSection>
+    <PageSection v-if="!me" padding="sm" width="wide" as="div">
+      <div class="flex justify-center py-12"><Spinner :label="t('common.loading')" /></div>
+    </PageSection>
     <template v-else>
-      <LicenceAllocationsCard :org-id="orgId" :can-edit="me.platformAdmin" />
-      <p v-if="!me.platformAdmin" class="text-sm text-ink/65">{{ t('billing.licences.kestonManages') }}</p>
+      <PageSection padding="sm" width="wide" as="div">
+        <LicenceAllocationsCard :org-id="orgId" :can-edit="me.platformAdmin" />
+      </PageSection>
+      <PageSection v-if="!me.platformAdmin" padding="sm" width="wide" as="div">
+        <p class="text-sm text-ink/65">{{ t('billing.licences.kestonManages') }}</p>
+      </PageSection>
     </template>
   </div>
 </template>

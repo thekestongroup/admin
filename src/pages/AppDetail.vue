@@ -2,7 +2,6 @@
 import { AppWindow, Copy, Download, KeyRound, Settings, ShieldCheck, Trash2, TriangleAlert, Undo2 } from '@lucide/vue'
 import {
   Badge,
-  Breadcrumb,
   Button,
   type ButtonStatus,
   Card,
@@ -15,6 +14,7 @@ import {
   SummaryList,
   Tabs,
   useNotifications,
+  PageSection,
 } from '@thekestongroup/ui'
 import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
@@ -288,122 +288,133 @@ async function setRetired(retire: boolean) {
 </script>
 
 <template>
-  <div class="flex max-w-3xl flex-col gap-6 p-4 sm:p-6">
-    <Card v-if="error">
-      <EmptyState :icon="TriangleAlert" :title="t('ownApp.couldntLoad')" :description="error" />
-    </Card>
-    <div v-else-if="!app" class="flex justify-center py-12"><Spinner :label="t('common.loading')" /></div>
+  <div>
+    <PageSection v-if="error" padding="sm" width="narrow" as="div">
+      <Card>
+        <EmptyState :icon="TriangleAlert" :title="t('ownApp.couldntLoad')" :description="error" />
+      </Card>
+    </PageSection>
+    <PageSection v-else-if="!app" padding="sm" width="narrow" as="div">
+      <div class="flex justify-center py-12"><Spinner :label="t('common.loading')" /></div>
+    </PageSection>
     <template v-else>
-      <Breadcrumb :items="trail" :link-component="RouterLink" />
-      <PageHeader :title="app.name" :description="t('apps.publishedBy', { publisher: app.publisher })">
-        <template #badge>
-          <Badge v-if="app.retired" color="red">{{ t('apps.retiredBadge') }}</Badge>
-          <Badge v-else-if="app.kestonWide && app.managedBy === 'deployment'" color="basic">{{ t('apps.managedByDeployment') }}</Badge>
-          <Badge v-else color="basic">{{ typeLabel }}</Badge>
-        </template>
-        <template v-if="own" #actions>
-          <Button variant="danger" @click="deleting = true">
-            <template #leading><Trash2 /></template>
-            {{ t('common.delete') }}
-          </Button>
-        </template>
-      </PageHeader>
+      <PageSection padding="sm" width="narrow" as="div">
+        <PageHeader :breadcrumb="trail" :link-component="RouterLink" :title="app.name" :description="t('apps.publishedBy', { publisher: app.publisher })">
+          <template #badge>
+            <Badge v-if="app.retired" color="red">{{ t('apps.retiredBadge') }}</Badge>
+            <Badge v-else-if="app.kestonWide && app.managedBy === 'deployment'" color="basic">{{ t('apps.managedByDeployment') }}</Badge>
+            <Badge v-else color="basic">{{ typeLabel }}</Badge>
+          </template>
+          <template v-if="own" #actions>
+            <Button variant="danger" @click="deleting = true">
+              <template #leading><Trash2 /></template>
+              {{ t('common.delete') }}
+            </Button>
+          </template>
+        </PageHeader>
+      </PageSection>
 
-      <Card v-if="secret" :title="t('ownApp.details.clientSecret')" :description="t('ownApp.secretDescription')">
-        <div class="flex items-center gap-2">
-          <code class="min-w-0 flex-1 truncate rounded border border-ink/10 bg-ink/5 px-3 py-2 font-mono text-sm">{{ secret }}</code>
-          <Button @click="copy(secret!, t('ownApp.secret'))">
-            <template #leading><Copy /></template>
-            {{ t('common.copy') }}
-          </Button>
-        </div>
-      </Card>
+      <PageSection v-if="secret" padding="sm" width="narrow" as="div">
+        <Card :title="t('ownApp.details.clientSecret')" :description="t('ownApp.secretDescription')">
+          <div class="flex items-center gap-2">
+            <code class="min-w-0 flex-1 truncate rounded border border-ink/10 bg-ink/5 px-3 py-2 font-mono text-sm">{{ secret }}</code>
+            <Button @click="copy(secret!, t('ownApp.secret'))">
+              <template #leading><Copy /></template>
+              {{ t('common.copy') }}
+            </Button>
+          </div>
+        </Card>
+      </PageSection>
 
-      <Card v-if="app.retired">
-        <p class="text-sm">{{ t('apps.retiredDescription') }}</p>
-      </Card>
+      <PageSection v-if="app.retired" padding="sm" width="narrow" as="div">
+        <Card>
+          <p class="text-sm">{{ t('apps.retiredDescription') }}</p>
+        </Card>
+      </PageSection>
 
-      <Tabs v-model="tab" :tabs="tabs" :label="t('apps.tabs.label')">
-        <template #overview>
-          <div class="flex flex-col gap-6">
-            <Card :title="t('apps.overview.details')">
-              <SummaryList :items="overview" />
-              <p v-if="app.kestonWide && app.managedBy === 'deployment'" class="mt-3 text-sm text-ink/65">
-                {{ t('apps.managedByDeploymentDescription') }}
+      <PageSection padding="sm" width="narrow" as="div">
+        <Tabs v-model="tab" :tabs="tabs" :label="t('apps.tabs.label')">
+          <template #overview>
+            <div class="flex flex-col gap-6">
+              <Card :title="t('apps.overview.details')">
+                <SummaryList :items="overview" />
+                <p v-if="app.kestonWide && app.managedBy === 'deployment'" class="mt-3 text-sm text-ink/65">
+                  {{ t('apps.managedByDeploymentDescription') }}
+                </p>
+              </Card>
+              <Card :title="t('apps.overview.defaultTitle')" :description="t('apps.overview.defaultDescription')">
+                <Select
+                  :model-value="app.defaultMode || UNSET"
+                  :label="t('apps.overview.defaultLabel')"
+                  :helper="t('apps.overview.defaultHelper')"
+                  :options="defaultOptions"
+                  :status="saving.status"
+                  :status-text="saving.text"
+                  class="max-w-sm"
+                  @update:model-value="changeDefault(String($event ?? UNSET))"
+                />
+                <p class="mt-3 text-sm text-ink/65">{{ t('apps.overview.ruleCount', app.ruleCount) }}</p>
+              </Card>
+            </div>
+          </template>
+
+          <template #access>
+            <div class="flex flex-col gap-4">
+              <p class="text-sm text-ink/65">
+                {{ app.defaultMode ? t('apps.access.defaultIs', { mode: t(`apps.mode.${app.defaultMode}`) }) : app.fallback ? t('apps.access.defaultIs', { mode: t(`apps.mode.${app.fallback}`) }) : t('apps.access.defaultNotSet') }}.
+                {{ t('apps.access.defaultChange') }} {{ t('apps.access.precedence') }}
               </p>
-            </Card>
-            <Card :title="t('apps.overview.defaultTitle')" :description="t('apps.overview.defaultDescription')">
-              <Select
-                :model-value="app.defaultMode || UNSET"
-                :label="t('apps.overview.defaultLabel')"
-                :helper="t('apps.overview.defaultHelper')"
-                :options="defaultOptions"
-                :status="saving.status"
-                :status-text="saving.text"
-                class="max-w-sm"
-                @update:model-value="changeDefault(String($event ?? UNSET))"
-              />
-              <p class="mt-3 text-sm text-ink/65">{{ t('apps.overview.ruleCount', app.ruleCount) }}</p>
-            </Card>
-          </div>
-        </template>
+              <Card v-if="optionsError">
+                <EmptyState :icon="TriangleAlert" :title="t('apps.rules.couldntLoad')" :description="optionsError" />
+              </Card>
+              <div v-else-if="!options" class="flex justify-center py-6"><Spinner :label="t('common.loading')" /></div>
+              <AppRulesCard v-else :org-id="orgId" :app-id="appId" :options="options" @changed="rulesChanged" />
+            </div>
+          </template>
 
-        <template #access>
-          <div class="flex flex-col gap-4">
-            <p class="text-sm text-ink/65">
-              {{ app.defaultMode ? t('apps.access.defaultIs', { mode: t(`apps.mode.${app.defaultMode}`) }) : app.fallback ? t('apps.access.defaultIs', { mode: t(`apps.mode.${app.fallback}`) }) : t('apps.access.defaultNotSet') }}.
-              {{ t('apps.access.defaultChange') }} {{ t('apps.access.precedence') }}
-            </p>
-            <Card v-if="optionsError">
-              <EmptyState :icon="TriangleAlert" :title="t('apps.rules.couldntLoad')" :description="optionsError" />
-            </Card>
-            <div v-else-if="!options" class="flex justify-center py-6"><Spinner :label="t('common.loading')" /></div>
-            <AppRulesCard v-else :org-id="orgId" :app-id="appId" :options="options" @changed="rulesChanged" />
-          </div>
-        </template>
-
-        <template v-if="hasSettings" #settings>
-          <div class="flex flex-col gap-6">
-            <Card v-if="keston" :title="t('apps.settings.kestonTitle')" :description="t('apps.settings.kestonDescription')" />
-            <Card :title="t('ownApp.ssoTitle')" :description="t('ownApp.ssoDescription', { name: app.name })">
-              <SummaryList :items="details">
-                <template #action="{ item }">
-                  <Button v-if="item.copyable" size="sm" variant="ghost" @click="copy(String(item.value), item.label)">
-                    <template #leading><Copy /></template>
-                    {{ t('common.copy') }}<span class="sr-only"> {{ item.label }}</span>
+          <template v-if="hasSettings" #settings>
+            <div class="flex flex-col gap-6">
+              <Card v-if="keston" :title="t('apps.settings.kestonTitle')" :description="t('apps.settings.kestonDescription')" />
+              <Card :title="t('ownApp.ssoTitle')" :description="t('ownApp.ssoDescription', { name: app.name })">
+                <SummaryList :items="details">
+                  <template #action="{ item }">
+                    <Button v-if="item.copyable" size="sm" variant="ghost" @click="copy(String(item.value), item.label)">
+                      <template #leading><Copy /></template>
+                      {{ t('common.copy') }}<span class="sr-only"> {{ item.label }}</span>
+                    </Button>
+                  </template>
+                </SummaryList>
+                <template v-if="own?.saml || hasSecret" #footer>
+                  <Button v-if="own?.saml" @click="downloadCertificate">
+                    <template #leading><Download /></template>
+                    {{ t('ownApp.downloadCertificate') }}
+                  </Button>
+                  <Button v-else @click="rotating = true">
+                    <template #leading><KeyRound /></template>
+                    {{ t('ownApp.newSecret') }}
                   </Button>
                 </template>
-              </SummaryList>
-              <template v-if="own?.saml || hasSecret" #footer>
-                <Button v-if="own?.saml" @click="downloadCertificate">
-                  <template #leading><Download /></template>
-                  {{ t('ownApp.downloadCertificate') }}
-                </Button>
-                <Button v-else @click="rotating = true">
-                  <template #leading><KeyRound /></template>
-                  {{ t('ownApp.newSecret') }}
-                </Button>
-              </template>
-            </Card>
+              </Card>
 
-            <Card :title="t('settings.title')">
-              <OwnAppForm v-if="own" :protocol="own.protocol" :app="own" :submit-label="t('ownApp.saveChanges')" :save="saveOwn" />
-              <KestonAppForm v-else-if="keston" :app="keston" :submit-label="t('ownApp.saveChanges')" :save="saveKeston" />
-            </Card>
+              <Card :title="t('settings.title')">
+                <OwnAppForm v-if="own" :protocol="own.protocol" :app="own" :submit-label="t('ownApp.saveChanges')" :save="saveOwn" />
+                <KestonAppForm v-else-if="keston" :app="keston" :submit-label="t('ownApp.saveChanges')" :save="saveKeston" />
+              </Card>
 
-            <Card v-if="keston" :title="keston.retired ? t('apps.settings.restore') : t('apps.settings.retire')">
-              <p class="text-sm text-ink/65">{{ keston.retired ? t('apps.retiredDescription') : t('apps.settings.retireDescription') }}</p>
-              <template #footer>
-                <Button v-if="keston.retired" :status="retireStatus" @click="setRetired(false)">
-                  <template #leading><Undo2 /></template>
-                  {{ t('apps.settings.restore') }}
-                </Button>
-                <Button v-else variant="danger" @click="retiring = true">{{ t('apps.settings.retire') }}</Button>
-              </template>
-            </Card>
-          </div>
-        </template>
-      </Tabs>
+              <Card v-if="keston" :title="keston.retired ? t('apps.settings.restore') : t('apps.settings.retire')">
+                <p class="text-sm text-ink/65">{{ keston.retired ? t('apps.retiredDescription') : t('apps.settings.retireDescription') }}</p>
+                <template #footer>
+                  <Button v-if="keston.retired" :status="retireStatus" @click="setRetired(false)">
+                    <template #leading><Undo2 /></template>
+                    {{ t('apps.settings.restore') }}
+                  </Button>
+                  <Button v-else variant="danger" @click="retiring = true">{{ t('apps.settings.retire') }}</Button>
+                </template>
+              </Card>
+            </div>
+          </template>
+        </Tabs>
+      </PageSection>
     </template>
 
     <ConfirmDialog

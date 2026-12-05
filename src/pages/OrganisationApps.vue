@@ -10,6 +10,7 @@ import {
   Table,
   type TableColumn,
   type TableSort,
+  PageSection,
 } from '@thekestongroup/ui'
 import { computed, onMounted, ref } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
@@ -146,67 +147,76 @@ const stateColor = { forced: 'primary', enabled: 'green', disabled: 'red' } as c
 </script>
 
 <template>
-  <div class="flex max-w-4xl flex-col gap-3 p-4 sm:p-6">
-    <PageHeader :title="t('nav.apps')" :description="t('apps.description')" :toolbar="toolbar" :link-component="RouterLink" />
+  <div>
+    <PageSection padding="sm" width="full" as="div">
+      <PageHeader :title="t('nav.apps')" :description="t('apps.description')" :toolbar="toolbar" :link-component="RouterLink" />
+    </PageSection>
 
-    <FilterCard
-      v-if="showFilters && !error"
-      :q="filters.q as string | undefined"
-      :sort="filters.sort as string | undefined"
-      :dir="filters.dir as string | undefined"
-      :active="filterCount"
-      :sort-options="sortOptions"
-      :search-label="t('apps.search')"
-      @update:q="list.set({ q: $event })"
-      @update:sort="list.set({ sort: $event })"
-      @update:dir="list.set({ dir: $event === 'asc' ? undefined : $event })"
-      @clear="list.clear(); list.set({ q: undefined })"
-    >
-      <Select :model-value="many('publisher')" :label="t('apps.columns.publisher')" :options="publisherOptions" :placeholder="t('apps.anyPublisher')" multiple @update:model-value="list.set({ publisher: ($event as string[]) })" />
-      <Select :model-value="many('state')" :label="t('apps.columns.state')" :options="stateOptions" :placeholder="t('apps.anyState')" multiple @update:model-value="list.set({ state: ($event as string[]) })" />
-      <Select :model-value="many('type')" :label="t('apps.columns.type')" :options="typeOptions" :placeholder="t('apps.anyType')" multiple @update:model-value="list.set({ type: ($event as string[]) })" />
-    </FilterCard>
-
-    <RequestSettingsCard v-if="data" :org-id="orgId" :apps="data.apps" />
-
-    <Card v-if="error">
-      <EmptyState :icon="TriangleAlert" :title="t('apps.couldntLoad')" :description="error" />
-    </Card>
-    <Card v-else padding="none">
-      <Table
-        :columns="columns"
-        :rows="apps"
-        row-key="id"
-        :loading="loading"
-        :caption="t('nav.apps')"
-        :row-link="(row: AppInfo) => `/organisations/${orgId}/apps/${row.id}`"
-        :link-component="RouterLink"
-        manual-sort
-        :sort="tableSort"
-        @update:sort="setTableSort"
+    <PageSection v-if="showFilters && !error" padding="sm" width="full" as="div">
+      <FilterCard
+        :q="filters.q as string | undefined"
+        :sort="filters.sort as string | undefined"
+        :dir="filters.dir as string | undefined"
+        :active="filterCount"
+        :sort-options="sortOptions"
+        :search-label="t('apps.search')"
+        @update:q="list.set({ q: $event })"
+        @update:sort="list.set({ sort: $event })"
+        @update:dir="list.set({ dir: $event === 'asc' ? undefined : $event })"
+        @clear="list.clear(); list.set({ q: undefined })"
       >
-        <template #cell-name="{ row }">
-          {{ (row as AppInfo).name }}
-          <Badge v-if="(row as AppInfo).retired" size="sm" class="ml-1">{{ t('apps.retiredBadge') }}</Badge>
-        </template>
-        <template #cell-publisher="{ row }">{{ (row as AppInfo).publisher }}</template>
-        <template #cell-type="{ row }">{{ t(`apps.type.${(row as AppInfo).type}`) }}</template>
-        <template #cell-state="{ row }">
-          <Badge v-if="stateOf(row as AppInfo) !== UNSET" size="sm" :color="stateColor[stateOf(row as AppInfo) as AppMode]">
-            {{ t(`apps.mode.${stateOf(row as AppInfo)}`) }}
-          </Badge>
-          <span v-else class="text-ink/65">{{ t('apps.notSetShort') }}</span>
-        </template>
-        <template #empty>
-          <EmptyState
-            size="sm"
-            :icon="AppWindow"
-            :title="filterCount ? t('apps.noMatch') : t('apps.none')"
-            :description="filterCount ? t('apps.noMatchDescription') : t('apps.noneDescription')"
-            class="p-0"
-          />
-        </template>
-      </Table>
-    </Card>
+        <Select :model-value="many('publisher')" :label="t('apps.columns.publisher')" :options="publisherOptions" :placeholder="t('apps.anyPublisher')" multiple @update:model-value="list.set({ publisher: ($event as string[]) })" />
+        <Select :model-value="many('state')" :label="t('apps.columns.state')" :options="stateOptions" :placeholder="t('apps.anyState')" multiple @update:model-value="list.set({ state: ($event as string[]) })" />
+        <Select :model-value="many('type')" :label="t('apps.columns.type')" :options="typeOptions" :placeholder="t('apps.anyType')" multiple @update:model-value="list.set({ type: ($event as string[]) })" />
+      </FilterCard>
+    </PageSection>
+
+    <PageSection v-if="data" padding="sm" width="full" as="div">
+      <RequestSettingsCard :org-id="orgId" :apps="data.apps" />
+    </PageSection>
+
+    <PageSection v-if="error" padding="sm" width="full" as="div">
+      <Card>
+        <EmptyState :icon="TriangleAlert" :title="t('apps.couldntLoad')" :description="error" />
+      </Card>
+    </PageSection>
+    <PageSection v-else padding="sm" width="full" as="div">
+      <Card padding="none">
+        <Table
+          :columns="columns"
+          :rows="apps"
+          row-key="id"
+          :loading="loading"
+          :caption="t('nav.apps')"
+          :row-link="(row: AppInfo) => `/organisations/${orgId}/apps/${row.id}`"
+          :link-component="RouterLink"
+          manual-sort
+          :sort="tableSort"
+          @update:sort="setTableSort"
+        >
+          <template #cell-name="{ row }">
+            {{ (row as AppInfo).name }}
+            <Badge v-if="(row as AppInfo).retired" size="sm" class="ml-1">{{ t('apps.retiredBadge') }}</Badge>
+          </template>
+          <template #cell-publisher="{ row }">{{ (row as AppInfo).publisher }}</template>
+          <template #cell-type="{ row }">{{ t(`apps.type.${(row as AppInfo).type}`) }}</template>
+          <template #cell-state="{ row }">
+            <Badge v-if="stateOf(row as AppInfo) !== UNSET" size="sm" :color="stateColor[stateOf(row as AppInfo) as AppMode]">
+              {{ t(`apps.mode.${stateOf(row as AppInfo)}`) }}
+            </Badge>
+            <span v-else class="text-ink/65">{{ t('apps.notSetShort') }}</span>
+          </template>
+          <template #empty>
+            <EmptyState
+              size="sm"
+              :icon="AppWindow"
+              :title="filterCount ? t('apps.noMatch') : t('apps.none')"
+              :description="filterCount ? t('apps.noMatchDescription') : t('apps.noneDescription')"
+              class="p-0"
+            />
+          </template>
+        </Table>
+      </Card>
+    </PageSection>
   </div>
 </template>

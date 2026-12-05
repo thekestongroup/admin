@@ -45,7 +45,7 @@ export default defineConfig({
     fs: { allow: ['.', ...(uiSrc ? [uiSrc.replace(/\/src$/, '')] : [])] },
     proxy: {
       '/api': {
-        target: process.env.KESTON_ID_URL ?? 'http://keston-id:8080',
+        target: process.env.KESTON_ID_URL || 'http://keston-id:8080',
         changeOrigin: true,
         rewrite: (path) => path.replace(/^\/api/, '/v1'),
       },

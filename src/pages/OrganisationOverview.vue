@@ -16,12 +16,14 @@ import {
   Spinner,
   SummaryList,
   useNotifications,
+  PageSection,
 } from '@thekestongroup/ui'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import OrgDashboard from '../components/OrgDashboard.vue'
 import { ApiError, api, loadMe, type Me, type Organisation, type Support } from '../lib/api'
 import { I18nT, useI18n } from 'vue-i18n'
+import { useUnsaved } from '../lib/unsaved'
 
 const { t } = useI18n()
 
@@ -214,180 +216,200 @@ async function act(key: string, fn: () => Promise<unknown>, title: string) {
     busy.value = undefined
   }
 }
+
+// Closing with changes asks first.
+const askUnsaved = useUnsaved(askOpen, () => reason.value)
 </script>
 
 <template>
-  <div class="flex max-w-6xl flex-col gap-6 p-4 sm:p-6">
-    <Card v-if="error">
-      <EmptyState :icon="ShieldAlert" :title="t('overview.couldntLoad')" :description="error" />
-    </Card>
-    <div v-else-if="!org || !support" class="flex justify-center py-12"><Spinner :label="t('common.loading')" /></div>
+  <div>
+    <PageSection v-if="error" padding="sm" width="wide" as="div">
+      <Card>
+        <EmptyState :icon="ShieldAlert" :title="t('overview.couldntLoad')" :description="error" />
+      </Card>
+    </PageSection>
+    <PageSection v-else-if="!org || !support" padding="sm" width="wide" as="div">
+      <div class="flex justify-center py-12"><Spinner :label="t('common.loading')" /></div>
+    </PageSection>
     <template v-else>
-      <PageHeader :title="org.name" :description="org.domain">
-        <template v-if="org.isPlatform" #badge><Badge color="primary">{{ t('overview.officialTkg') }}</Badge></template>
-        <template v-else-if="org.deleteAfter" #badge><Badge color="red">{{ t('organisations.scheduledForDeletion') }}</Badge></template>
-        <template v-else-if="!org.verified" #badge><Badge color="yellow">{{ t('overview.verify.awaiting') }}</Badge></template>
-      </PageHeader>
+      <PageSection padding="sm" width="wide" as="div">
+        <PageHeader :title="org.name" :description="org.domain">
+          <template v-if="org.isPlatform" #badge><Badge color="primary">{{ t('overview.officialTkg') }}</Badge></template>
+          <template v-else-if="org.deleteAfter" #badge><Badge color="red">{{ t('organisations.scheduledForDeletion') }}</Badge></template>
+          <template v-else-if="!org.verified" #badge><Badge color="yellow">{{ t('overview.verify.awaiting') }}</Badge></template>
+        </PageHeader>
+      </PageSection>
 
       <!-- Not verified yet: nobody in it can sign in. Keston staff verify it. -->
-      <Alert v-if="!org.verified" type="warning" :icon="BadgeCheck" :title="t('overview.verify.awaiting')" :description="t('overview.verify.explanation', { name: org.name })">
-        <template v-if="me?.platformAdmin" #actions>
-          <Button variant="primary" size="sm" @click="verifying = true">{{ t('overview.verify.button') }}</Button>
-        </template>
-      </Alert>
+      <PageSection v-if="!org.verified" padding="sm" width="wide" as="div">
+        <Alert type="warning" :icon="BadgeCheck" :title="t('overview.verify.awaiting')" :description="t('overview.verify.explanation', { name: org.name })">
+          <template v-if="me?.platformAdmin" #actions>
+            <Button variant="primary" size="sm" @click="verifying = true">{{ t('overview.verify.button') }}</Button>
+          </template>
+        </Alert>
+      </PageSection>
 
       <!-- Scheduled for deletion. -->
-      <Alert v-if="org.deleteAfter" type="warning" :icon="CalendarX" :title="t('settings.deleteScheduled', { name: org.name, date: formatDate(org.deleteAfter) })" :description="t('overview.deletionExplanation')">
-        <template v-if="decides || (me?.platformAdmin && !org.isPlatform)" #actions>
-          <div v-if="decides">
-            <Button
-              :status="busy === 'undelete' ? 'loading' : 'idle'"
-              @click="act('undelete', () => api.cancelDeletion(orgId), t('overview.deletionCancelled'))"
-            >
-              {{ t('overview.cancelDeletion') }}
-            </Button>
-          </div>
-          <div v-if="me?.platformAdmin && !org.isPlatform" class="flex flex-wrap gap-2">
-            <Button v-if="!decides" @click="cancelDeletionStatus = 'idle'; cancellingDeletion = true">{{ t('overview.cancelDeletion') }}</Button>
-            <Button variant="danger" @click="startDeleteNow">{{ t('overview.deleteNow.button') }}</Button>
-          </div>
-        </template>
-      </Alert>
+      <PageSection v-if="org.deleteAfter" padding="sm" width="wide" as="div">
+        <Alert type="warning" :icon="CalendarX" :title="t('settings.deleteScheduled', { name: org.name, date: formatDate(org.deleteAfter) })" :description="t('overview.deletionExplanation')">
+          <template v-if="decides || (me?.platformAdmin && !org.isPlatform)" #actions>
+            <div v-if="decides">
+              <Button
+                :status="busy === 'undelete' ? 'loading' : 'idle'"
+                @click="act('undelete', () => api.cancelDeletion(orgId), t('overview.deletionCancelled'))"
+              >
+                {{ t('overview.cancelDeletion') }}
+              </Button>
+            </div>
+            <div v-if="me?.platformAdmin && !org.isPlatform" class="flex flex-wrap gap-2">
+              <Button v-if="!decides" @click="cancelDeletionStatus = 'idle'; cancellingDeletion = true">{{ t('overview.cancelDeletion') }}</Button>
+              <Button variant="danger" @click="startDeleteNow">{{ t('overview.deleteNow.button') }}</Button>
+            </div>
+          </template>
+        </Alert>
+      </PageSection>
 
       <!-- A lockout request waiting: shown first, to its global admins. -->
-      <Alert v-if="pendingLockout" type="error" :icon="ShieldAlert" :title="t('overview.lockoutMade')">
-          <p class="text-sm">
-            {{ t('overview.lockoutTold', { who: pendingLockout.requester ?? t('overview.kestonSupport'), org: org.name, reason: pendingLockout.reason }) }}
-          </p>
-          <I18nT keypath="overview.lockoutUnless" tag="p" scope="global" class="text-sm">
-            <template #date><span class="font-bold">{{ formatDateTime(pendingLockout.effectiveAt) }}</span></template>
-          </I18nT>
-        <template v-if="decides || isStaff" #actions>
-          <div class="flex gap-2">
-            <Button
-              v-if="decides"
-              variant="danger"
-              :status="busy === 'lockout' ? 'loading' : 'idle'"
-              @click="act('lockout', () => api.decideLockout(orgId, pendingLockout!.id, 'deny'), t('overview.lockoutDeclined'))"
-            >
-              {{ t('overview.declineRequest') }}
-            </Button>
-            <Button
-              v-if="isStaff"
-              :status="busy === 'cancel' ? 'loading' : 'idle'"
-              @click="act('cancel', () => api.decideLockout(orgId, pendingLockout!.id, 'cancel'), t('overview.lockoutCancelled'))"
-            >
-              {{ t('overview.cancelIt') }}
-            </Button>
-          </div>
-        </template>
-      </Alert>
+      <PageSection v-if="pendingLockout" padding="sm" width="wide" as="div">
+        <Alert type="error" :icon="ShieldAlert" :title="t('overview.lockoutMade')">
+            <p class="text-sm">
+              {{ t('overview.lockoutTold', { who: pendingLockout.requester ?? t('overview.kestonSupport'), org: org.name, reason: pendingLockout.reason }) }}
+            </p>
+            <I18nT keypath="overview.lockoutUnless" tag="p" scope="global" class="text-sm">
+              <template #date><span class="font-bold">{{ formatDateTime(pendingLockout.effectiveAt) }}</span></template>
+            </I18nT>
+          <template v-if="decides || isStaff" #actions>
+            <div class="flex gap-2">
+              <Button
+                v-if="decides"
+                variant="danger"
+                :status="busy === 'lockout' ? 'loading' : 'idle'"
+                @click="act('lockout', () => api.decideLockout(orgId, pendingLockout!.id, 'deny'), t('overview.lockoutDeclined'))"
+              >
+                {{ t('overview.declineRequest') }}
+              </Button>
+              <Button
+                v-if="isStaff"
+                :status="busy === 'cancel' ? 'loading' : 'idle'"
+                @click="act('cancel', () => api.decideLockout(orgId, pendingLockout!.id, 'cancel'), t('overview.lockoutCancelled'))"
+              >
+                {{ t('overview.cancelIt') }}
+              </Button>
+            </div>
+          </template>
+        </Alert>
+      </PageSection>
 
       <!-- The dashboard: tiles, what needs attention, activity. -->
-      <OrgDashboard v-if="full" :org="org" />
+      <PageSection v-if="full" padding="sm" width="wide" as="div">
+        <OrgDashboard :org="org" />
+      </PageSection>
 
-      <Card :title="t('overview.details')" :description="full ? undefined : t('overview.noSupportAccess', { name: org.name })">
-        <SummaryList :items="details">
-          <template #value="{ item, index }">
-            <ul v-if="index === 1" class="flex flex-col gap-1">
-              <li v-for="(d, i) in domains" :key="d" :class="i === 0 ? 'font-bold' : undefined">{{ d }}</li>
-            </ul>
-            <template v-else>{{ item.value }}</template>
-          </template>
-        </SummaryList>
-      </Card>
-
-      <Card
-        v-if="!org.isPlatform"
-        :title="t('overview.support.title')"
-        :description="t('overview.support.description')"
-      >
-        <template #actions>
-          <Badge v-if="support.access.active" color="blue">{{ t('overview.support.allowedUntil', { date: formatDate(support.access.until!) }) }}</Badge>
-          <Badge v-else>{{ t('overview.support.notAllowed') }}</Badge>
-        </template>
-        <div class="flex flex-col gap-4">
-          <!-- Requests waiting for a decision. -->
-          <ul v-if="pendingRequests.length" class="flex flex-col gap-3">
-            <li v-for="req in pendingRequests" :key="req.id" class="flex flex-col gap-2 rounded border border-ink/10 p-3">
-              <I18nT keypath="overview.support.asked" tag="p" scope="global" class="text-sm">
-                <template #who><span class="font-bold">{{ req.requester ?? t('overview.kestonSupport') }}</span></template>
-                <template #date>{{ formatDateTime(req.createdAt) }}</template>
-                <template #reason>{{ req.reason }}</template>
-              </I18nT>
-              <div v-if="decides" class="flex gap-2">
-                <Button
-                  size="sm"
-                  variant="primary"
-                  :status="busy === req.id + 'a' ? 'loading' : 'idle'"
-                  @click="act(req.id + 'a', () => api.decideSupport(orgId, req.id, 'approve', 7), t('overview.support.allowedFor7'))"
-                >
-                  {{ t('overview.support.allowFor7') }}
-                </Button>
-                <Button
-                  size="sm"
-                  :status="busy === req.id + 'd' ? 'loading' : 'idle'"
-                  @click="act(req.id + 'd', () => api.decideSupport(orgId, req.id, 'deny'), t('overview.support.declined'))"
-                >
-                  {{ t('overview.support.decline') }}
-                </Button>
-              </div>
-              <p v-else class="text-xs text-ink/65">{{ t('overview.support.waiting') }}</p>
-            </li>
-          </ul>
-
-          <p v-if="support.access.active && decides" class="text-sm text-ink/65">
-            {{ t('overview.support.hasAccount') }}
-          </p>
-
-          <div class="flex flex-wrap gap-2">
-            <Button
-              v-if="decides && support.access.active"
-              size="sm"
-              :status="busy === 'revoke' ? 'loading' : 'idle'"
-              @click="act('revoke', () => api.revokeSupport(orgId), t('overview.support.ended'))"
-            >
-              {{ t('overview.support.end') }}
-            </Button>
-            <template v-if="isStaff">
-              <Button
-                v-if="support.supportAccount"
-                size="sm"
-                variant="primary"
-                :status="opening ? 'loading' : 'idle'"
-                :loading-text="t('overview.support.opening')"
-                @click="openSupportAccount"
-              >
-                <template #leading><LogIn /></template>
-                {{ t('overview.support.openAccount') }}
-              </Button>
-              <template v-else>
-                <Button size="sm" variant="primary" :disabled="pendingRequests.length > 0" @click="ask('support')">
-                  <template #leading><LifeBuoy /></template>
-                  {{ t('overview.support.ask') }}
-                </Button>
-                <Button size="sm" :disabled="!!pendingLockout" @click="ask('lockout')">
-                  <template #leading><ShieldAlert /></template>
-                  {{ t('overview.support.startLockout') }}
-                </Button>
-              </template>
+      <PageSection padding="sm" width="wide" as="div">
+        <Card :title="t('overview.details')" :description="full ? undefined : t('overview.noSupportAccess', { name: org.name })">
+          <SummaryList :items="details">
+            <template #value="{ item, index }">
+              <ul v-if="index === 1" class="flex flex-col gap-1">
+                <li v-for="(d, i) in domains" :key="d" :class="i === 0 ? 'font-bold' : undefined">{{ d }}</li>
+              </ul>
+              <template v-else>{{ item.value }}</template>
             </template>
-          </div>
-          <p v-if="isStaff && support.supportAccount" class="text-xs text-ink/65">
-            {{ t('overview.support.signsYouIn', { org: org.name, email: support.supportAccount.email, until: formatDateTime(support.supportAccount.expiresAt) }) }}
-          </p>
+          </SummaryList>
+        </Card>
+      </PageSection>
 
-          <div v-if="history.length" class="flex flex-col gap-1">
-            <p class="text-sm font-bold">{{ t('overview.support.recently') }}</p>
-            <ul class="flex flex-col gap-1 text-xs text-ink/65">
-              <li v-for="req in history" :key="req.id">
-                {{ formatDate(req.createdAt) }}: {{ req.via === 'lockout' ? t('overview.support.lockoutProcedure') : t('overview.support.request') }}
-                {{ statusWord(req.status) }}<template v-if="req.requester"> ({{ req.requester }})</template>
+      <PageSection v-if="!org.isPlatform" padding="sm" width="wide" as="div">
+        <Card
+          :title="t('overview.support.title')"
+          :description="t('overview.support.description')"
+        >
+          <template #actions>
+            <Badge v-if="support.access.active" color="blue">{{ t('overview.support.allowedUntil', { date: formatDate(support.access.until!) }) }}</Badge>
+            <Badge v-else>{{ t('overview.support.notAllowed') }}</Badge>
+          </template>
+          <div class="flex flex-col gap-4">
+            <!-- Requests waiting for a decision. -->
+            <ul v-if="pendingRequests.length" class="flex flex-col gap-3">
+              <li v-for="req in pendingRequests" :key="req.id" class="flex flex-col gap-2 rounded border border-ink/10 p-3">
+                <I18nT keypath="overview.support.asked" tag="p" scope="global" class="text-sm">
+                  <template #who><span class="font-bold">{{ req.requester ?? t('overview.kestonSupport') }}</span></template>
+                  <template #date>{{ formatDateTime(req.createdAt) }}</template>
+                  <template #reason>{{ req.reason }}</template>
+                </I18nT>
+                <div v-if="decides" class="flex gap-2">
+                  <Button
+                    size="sm"
+                    variant="primary"
+                    :status="busy === req.id + 'a' ? 'loading' : 'idle'"
+                    @click="act(req.id + 'a', () => api.decideSupport(orgId, req.id, 'approve', 7), t('overview.support.allowedFor7'))"
+                  >
+                    {{ t('overview.support.allowFor7') }}
+                  </Button>
+                  <Button
+                    size="sm"
+                    :status="busy === req.id + 'd' ? 'loading' : 'idle'"
+                    @click="act(req.id + 'd', () => api.decideSupport(orgId, req.id, 'deny'), t('overview.support.declined'))"
+                  >
+                    {{ t('overview.support.decline') }}
+                  </Button>
+                </div>
+                <p v-else class="text-xs text-ink/65">{{ t('overview.support.waiting') }}</p>
               </li>
             </ul>
+
+            <p v-if="support.access.active && decides" class="text-sm text-ink/65">
+              {{ t('overview.support.hasAccount') }}
+            </p>
+
+            <div class="flex flex-wrap gap-2">
+              <Button
+                v-if="decides && support.access.active"
+                size="sm"
+                :status="busy === 'revoke' ? 'loading' : 'idle'"
+                @click="act('revoke', () => api.revokeSupport(orgId), t('overview.support.ended'))"
+              >
+                {{ t('overview.support.end') }}
+              </Button>
+              <template v-if="isStaff">
+                <Button
+                  v-if="support.supportAccount"
+                  size="sm"
+                  variant="primary"
+                  :status="opening ? 'loading' : 'idle'"
+                  :loading-text="t('overview.support.opening')"
+                  @click="openSupportAccount"
+                >
+                  <template #leading><LogIn /></template>
+                  {{ t('overview.support.openAccount') }}
+                </Button>
+                <template v-else>
+                  <Button size="sm" variant="primary" :disabled="pendingRequests.length > 0" @click="ask('support')">
+                    <template #leading><LifeBuoy /></template>
+                    {{ t('overview.support.ask') }}
+                  </Button>
+                  <Button size="sm" :disabled="!!pendingLockout" @click="ask('lockout')">
+                    <template #leading><ShieldAlert /></template>
+                    {{ t('overview.support.startLockout') }}
+                  </Button>
+                </template>
+              </template>
+            </div>
+            <p v-if="isStaff && support.supportAccount" class="text-xs text-ink/65">
+              {{ t('overview.support.signsYouIn', { org: org.name, email: support.supportAccount.email, until: formatDateTime(support.supportAccount.expiresAt) }) }}
+            </p>
+
+            <div v-if="history.length" class="flex flex-col gap-1">
+              <p class="text-sm font-bold">{{ t('overview.support.recently') }}</p>
+              <ul class="flex flex-col gap-1 text-xs text-ink/65">
+                <li v-for="req in history" :key="req.id">
+                  {{ formatDate(req.createdAt) }}: {{ req.via === 'lockout' ? t('overview.support.lockoutProcedure') : t('overview.support.request') }}
+                  {{ statusWord(req.status) }}<template v-if="req.requester"> ({{ req.requester }})</template>
+                </li>
+              </ul>
+            </div>
           </div>
-        </div>
-      </Card>
+        </Card>
+      </PageSection>
     </template>
 
     <ConfirmDialog
@@ -431,6 +453,7 @@ async function act(key: string, fn: () => Promise<unknown>, title: string) {
     </Slideover>
 
     <Slideover
+      :unsaved-changes="askUnsaved"
       v-model:open="askOpen"
       :title="asking === 'lockout' ? t('overview.ask.lockoutTitle') : t('overview.support.ask')"
       :description="asking === 'lockout' ? t('overview.ask.lockoutDescription') : t('overview.ask.supportDescription')"

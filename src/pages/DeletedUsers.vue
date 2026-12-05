@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { RotateCcw, Trash2, TriangleAlert } from '@lucide/vue'
 import {
-  Breadcrumb,
   Button,
   type ButtonStatus,
   Card,
@@ -11,6 +10,7 @@ import {
   type TableColumn,
   formatDate,
   useNotifications,
+  PageSection,
 } from '@thekestongroup/ui'
 import { computed, onMounted, ref } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
@@ -101,52 +101,59 @@ const count = computed(() => t('deleted.selected', selected.value.length))
 </script>
 
 <template>
-  <div class="flex flex-col gap-6 p-4 sm:p-6">
-    <Breadcrumb :items="trail" :link-component="RouterLink" />
-    <PageHeader
-      :title="t('deleted.title')"
-      :description="t('deleted.description')"
-    />
+  <div>
+    <PageSection padding="sm" width="full" as="div">
+      <PageHeader :breadcrumb="trail" :link-component="RouterLink"
+        :title="t('deleted.title')"
+        :description="t('deleted.description')"
+      />
+    </PageSection>
 
-    <Card v-if="loadError">
-      <EmptyState :icon="TriangleAlert" :title="t('deleted.couldntLoad')" :description="loadError" />
-    </Card>
+    <PageSection v-if="loadError" padding="sm" width="full" as="div">
+      <Card>
+        <EmptyState :icon="TriangleAlert" :title="t('deleted.couldntLoad')" :description="loadError" />
+      </Card>
+    </PageSection>
     <template v-else>
-      <Card v-if="selected.length">
-        <div class="flex flex-wrap items-center gap-2">
-          <p class="mr-2 text-sm font-bold">{{ count }}</p>
-          <Button size="sm" variant="primary" :status="status" :loading-text="t('deleted.restoring')" @click="restore(selected)">
-            <template #leading><RotateCcw /></template>
-            {{ t('deleted.restore') }}
-          </Button>
-        </div>
-      </Card>
-
-      <Card padding="none">
-        <Table
-          v-model:selected="selected"
-          :columns="columns"
-          :rows="users"
-          row-key="id"
-          :loading="loading"
-          :caption="t('deleted.title')"
-          :selectable="canRestore && selectable"
-          :row-label="(row: DeletedUser) => t('users.select', { name: row.name })"
-        >
-          <template #cell-deletedAt="{ row }">
-            {{ formatDate(row.deletedAt) }}<span v-if="row.deletedByName" class="text-ink/65"> {{ t('deleted.by', { name: row.deletedByName }) }}</span>
-          </template>
-          <template #cell-purgeAfter="{ row }">{{ formatDate(row.purgeAfter) }}</template>
-          <template #cell-actions="{ row }">
-            <Button v-if="row.canChange" size="sm" :status="restoring === row.id ? 'loading' : 'idle'" @click="restore([row.id], row)">
-              {{ t('deleted.restore') }}<span class="sr-only"> {{ row.name }}</span>
+      <PageSection v-if="selected.length" padding="sm" width="full" as="div">
+        <Card>
+          <div class="flex flex-wrap items-center gap-2">
+            <p class="mr-2 text-sm font-bold">{{ count }}</p>
+            <Button size="sm" variant="primary" :status="status" :loading-text="t('deleted.restoring')" @click="restore(selected)">
+              <template #leading><RotateCcw /></template>
+              {{ t('deleted.restore') }}
             </Button>
-          </template>
-          <template #empty>
-            <EmptyState size="sm" :icon="Trash2" :title="t('deleted.none')" :description="t('deleted.noneDescription')" class="p-0" />
-          </template>
-        </Table>
-      </Card>
+          </div>
+        </Card>
+      </PageSection>
+
+      <PageSection padding="sm" width="full" as="div">
+        <Card padding="none">
+          <Table
+            v-model:selected="selected"
+            :columns="columns"
+            :rows="users"
+            row-key="id"
+            :loading="loading"
+            :caption="t('deleted.title')"
+            :selectable="canRestore && selectable"
+            :row-label="(row: DeletedUser) => t('users.select', { name: row.name })"
+          >
+            <template #cell-deletedAt="{ row }">
+              {{ formatDate(row.deletedAt) }}<span v-if="row.deletedByName" class="text-ink/65"> {{ t('deleted.by', { name: row.deletedByName }) }}</span>
+            </template>
+            <template #cell-purgeAfter="{ row }">{{ formatDate(row.purgeAfter) }}</template>
+            <template #cell-actions="{ row }">
+              <Button v-if="row.canChange" size="sm" :status="restoring === row.id ? 'loading' : 'idle'" @click="restore([row.id], row)">
+                {{ t('deleted.restore') }}<span class="sr-only"> {{ row.name }}</span>
+              </Button>
+            </template>
+            <template #empty>
+              <EmptyState size="sm" :icon="Trash2" :title="t('deleted.none')" :description="t('deleted.noneDescription')" class="p-0" />
+            </template>
+          </Table>
+        </Card>
+      </PageSection>
     </template>
 
     <BulkSummary v-model:open="summaryOpen" :title="t('deleted.restore')" :results="results" />

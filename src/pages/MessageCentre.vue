@@ -16,12 +16,14 @@ import {
   formatDate,
   formatDateTime,
   useNotifications,
+  PageSection,
 } from '@thekestongroup/ui'
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ApiError, api, type KestonMessage, type MessageCategory, type Organisation } from '../lib/api'
 import { renderMarkdown } from '../lib/markdown'
 import { loadMessages, messages } from '../lib/platform'
+import { useUnsaved } from '../lib/unsaved'
 
 const { t } = useI18n()
 const { notify } = useNotifications()
@@ -137,62 +139,79 @@ async function remove(m: KestonMessage) {
     notify({ type: 'error', title: t('messages.couldntSave'), description: message(e) })
   }
 }
+
+// Closing with changes asks first.
+const unsaved = useUnsaved(open, () => form.value)
 </script>
 
 <template>
-  <div class="flex flex-col gap-6 p-4 sm:p-6">
-    <PageHeader :title="t('messages.title')" :description="t('messages.description')">
-      <template v-if="messages?.canPost" #actions>
-        <Button variant="primary" @click="write()">{{ t('messages.new') }}</Button>
-      </template>
-    </PageHeader>
+  <div>
+    <PageSection padding="sm" width="full" as="div">
+      <PageHeader :title="t('messages.title')" :description="t('messages.description')">
+        <template v-if="messages?.canPost" #actions>
+          <Button variant="primary" @click="write()">{{ t('messages.new') }}</Button>
+        </template>
+      </PageHeader>
+    </PageSection>
 
-    <div v-if="loading" class="flex justify-center py-8"><Spinner :label="t('common.loading')" /></div>
+    <PageSection v-if="loading" padding="sm" width="full" as="div">
+      <div class="flex justify-center py-8"><Spinner :label="t('common.loading')" /></div>
+    </PageSection>
     <template v-else>
-      <Tabs v-model="tab" :tabs="tabs" :label="t('messages.title')" />
+      <PageSection padding="sm" width="full" as="div">
+        <Tabs v-model="tab" :tabs="tabs" :label="t('messages.title')" />
+      </PageSection>
 
       <template v-if="tab !== 'posted'">
-        <Card v-if="!shown.length"><EmptyState :title="t(tab === 'archived' ? 'messages.noArchived' : 'messages.none')" /></Card>
-        <Card v-for="m in shown" :key="m.id">
-          <article class="flex flex-col gap-3" :aria-label="m.title">
-            <div class="flex flex-wrap items-center gap-2">
-              <h2 class="text-base font-bold">{{ m.title }}</h2>
-              <Badge :color="categoryColor[m.category]">{{ t(`messages.category.${m.category}`) }}</Badge>
-              <Badge v-if="!m.read" color="primary">{{ t('messages.unread') }}</Badge>
-              <span class="ml-auto text-sm text-ink/65">{{ formatDateTime(m.createdAt) }}</span>
-            </div>
-            <p v-if="m.actionBy" class="text-sm font-bold">{{ t('messages.actionBy', { date: formatDate(m.actionBy) }) }}</p>
-            <!-- renderMarkdown escapes all input; only its own tags come out. -->
-            <!-- eslint-disable-next-line vue/no-v-html -->
-            <div class="message-body text-sm" v-html="renderMarkdown(m.body)" />
-            <div class="flex flex-wrap gap-2">
-              <Button size="sm" @click="setState(m, m.read ? 'unread' : 'read')">{{ m.read ? t('messages.markUnread') : t('messages.markRead') }}</Button>
-              <Button size="sm" @click="setState(m, m.archived ? 'unarchive' : 'archive')">{{ m.archived ? t('messages.unarchive') : t('messages.archive') }}</Button>
-            </div>
-          </article>
-        </Card>
+        <PageSection v-if="!shown.length" padding="sm" width="full" as="div">
+          <Card><EmptyState :title="t(tab === 'archived' ? 'messages.noArchived' : 'messages.none')" /></Card>
+        </PageSection>
+        <PageSection padding="sm" width="full" as="div">
+          <Card v-for="m in shown" :key="m.id">
+            <article class="flex flex-col gap-3" :aria-label="m.title">
+              <div class="flex flex-wrap items-center gap-2">
+                <h2 class="text-base font-bold">{{ m.title }}</h2>
+                <Badge :color="categoryColor[m.category]">{{ t(`messages.category.${m.category}`) }}</Badge>
+                <Badge v-if="!m.read" color="primary">{{ t('messages.unread') }}</Badge>
+                <span class="ml-auto text-sm text-ink/65">{{ formatDateTime(m.createdAt) }}</span>
+              </div>
+              <p v-if="m.actionBy" class="text-sm font-bold">{{ t('messages.actionBy', { date: formatDate(m.actionBy) }) }}</p>
+              <!-- renderMarkdown escapes all input; only its own tags come out. -->
+              <!-- eslint-disable-next-line vue/no-v-html -->
+              <div class="message-body text-sm" v-html="renderMarkdown(m.body)" />
+              <div class="flex flex-wrap gap-2">
+                <Button size="sm" @click="setState(m, m.read ? 'unread' : 'read')">{{ m.read ? t('messages.markUnread') : t('messages.markRead') }}</Button>
+                <Button size="sm" @click="setState(m, m.archived ? 'unarchive' : 'archive')">{{ m.archived ? t('messages.unarchive') : t('messages.archive') }}</Button>
+              </div>
+            </article>
+          </Card>
+        </PageSection>
       </template>
 
       <template v-else>
-        <Card v-if="!posted.length"><EmptyState :title="t('messages.nonePosted')" /></Card>
-        <Card v-for="m in posted" :key="m.id">
-          <div class="flex flex-wrap items-center gap-3 text-sm">
-            <div class="min-w-0 flex-1">
-              <p class="font-bold">{{ m.title }}</p>
-              <p class="text-ink/65">
-                {{ t(`messages.category.${m.category}`) }} ·
-                {{ m.allOrganisations ? t('messages.audience.all') : t('messages.audience.count', { count: m.organisationIds.length }, m.organisationIds.length) }}
-                · {{ formatDateTime(m.createdAt) }}
-              </p>
+        <PageSection v-if="!posted.length" padding="sm" width="full" as="div">
+          <Card><EmptyState :title="t('messages.nonePosted')" /></Card>
+        </PageSection>
+        <PageSection padding="sm" width="full" as="div">
+          <Card v-for="m in posted" :key="m.id">
+            <div class="flex flex-wrap items-center gap-3 text-sm">
+              <div class="min-w-0 flex-1">
+                <p class="font-bold">{{ m.title }}</p>
+                <p class="text-ink/65">
+                  {{ t(`messages.category.${m.category}`) }} ·
+                  {{ m.allOrganisations ? t('messages.audience.all') : t('messages.audience.count', { count: m.organisationIds.length }, m.organisationIds.length) }}
+                  · {{ formatDateTime(m.createdAt) }}
+                </p>
+              </div>
+              <Button size="sm" @click="write(m)">{{ t('messages.edit') }}</Button>
+              <Button size="sm" @click="remove(m)">{{ t('messages.delete') }}</Button>
             </div>
-            <Button size="sm" @click="write(m)">{{ t('messages.edit') }}</Button>
-            <Button size="sm" @click="remove(m)">{{ t('messages.delete') }}</Button>
-          </div>
-        </Card>
+          </Card>
+        </PageSection>
       </template>
     </template>
 
-    <Slideover v-model:open="open" :title="editing ? t('messages.edit') : t('messages.new')" initial-focus="auto">
+    <Slideover :unsaved-changes="unsaved" v-model:open="open" :title="editing ? t('messages.edit') : t('messages.new')" initial-focus="auto">
       <template #body>
         <form id="message" class="flex flex-col gap-4" novalidate @submit.prevent="save">
           <Input v-model="form.title" :label="t('messages.fields.title')" :error-text="errors.title" />

@@ -21,6 +21,7 @@ import { suggestUsername } from '../lib/usernames'
 import { licenceOption, isFull } from '../lib/licences'
 import { ApiError, api, type AdminRole, type Organisation, type PermissionId, type Product, type ProfileChanges, type UserAttribute } from '../lib/api'
 import { useI18n } from 'vue-i18n'
+import { useUnsaved } from '../lib/unsaved'
 
 const { t } = useI18n()
 
@@ -229,10 +230,14 @@ async function copyPassword(password: string) {
     notify({ type: 'error', title: t('addUser.couldntCopy'), description: t('addUser.couldntCopyDescription') })
   }
 }
+
+// Closing with changes asks first.
+const unsaved = useUnsaved(open, () => ({ ...form, licences: undefined }))
 </script>
 
 <template>
   <Slideover
+    :unsaved-changes="unsaved && !added"
     v-model:open="open"
     :title="t('addUser.title')"
     initial-focus="auto"
