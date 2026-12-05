@@ -14,6 +14,7 @@ import {
   type SwitchProps,
   formatDate,
   useNotifications,
+  PageSection,
 } from '@thekestongroup/ui'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -160,60 +161,69 @@ async function save(key: keyof ProfileEditing, on: boolean) {
 </script>
 
 <template>
-  <div class="flex max-w-3xl flex-col gap-6 p-4 sm:p-6">
-    <PageHeader :title="t('settings.title')" />
-    <Card v-if="error">
-      <EmptyState :icon="TriangleAlert" :title="t('settings.couldntLoad')" :description="error" />
-    </Card>
-    <div v-else-if="!loaded" class="flex justify-center py-12"><Spinner :label="t('common.loading')" /></div>
-    <Card
-      v-else
-      :title="t('settings.profile.title')"
-      :description="t('settings.profile.description')"
-    >
-      <div class="flex flex-col gap-4">
-        <Switch
-          v-for="f in fields"
-          :key="f.key"
-          v-model="editing[f.key]"
-          :label="f.label"
-          :description="f.description"
-          :status="state[f.key].status"
-          :status-text="state[f.key].text"
-          @update:model-value="save(f.key, $event)"
-        />
-      </div>
-    </Card>
+  <div>
+    <PageSection padding="sm" width="narrow" as="div">
+      <PageHeader :title="t('settings.title')" />
+    </PageSection>
+    <PageSection v-if="error" padding="sm" width="narrow" as="div">
+      <Card>
+        <EmptyState :icon="TriangleAlert" :title="t('settings.couldntLoad')" :description="error" />
+      </Card>
+    </PageSection>
+    <PageSection v-else-if="!loaded" padding="sm" width="narrow" as="div">
+      <div class="flex justify-center py-12"><Spinner :label="t('common.loading')" /></div>
+    </PageSection>
+    <PageSection v-else padding="sm" width="narrow" as="div">
+      <Card
+        :title="t('settings.profile.title')"
+        :description="t('settings.profile.description')"
+      >
+        <div class="flex flex-col gap-4">
+          <Switch
+            v-for="f in fields"
+            :key="f.key"
+            v-model="editing[f.key]"
+            :label="f.label"
+            :description="f.description"
+            :status="state[f.key].status"
+            :status-text="state[f.key].text"
+            @update:model-value="save(f.key, $event)"
+          />
+        </div>
+      </Card>
+    </PageSection>
 
-    <Card
-      v-if="loaded"
-      :title="t('settings.newUsers.title')"
-      :description="t('settings.newUsers.description')"
-    >
-      <div class="flex flex-col gap-2">
-        <Input
-          :model-value="usernameFormat"
-          :label="t('settings.newUsers.format')"
-          :helper="t('settings.newUsers.formatHelper')"
-          autocapitalize="off"
-          spellcheck="false"
-          autocomplete="off"
-          :error-text="formatError"
-          :status="formatState.status"
-          :status-text="formatState.text || (preview ? t('settings.newUsers.example', { example: preview }) : undefined)"
-          class="max-w-xl"
-          @update:model-value="editFormat(String($event ?? ''))"
-        />
-      </div>
-    </Card>
+    <PageSection v-if="loaded" padding="sm" width="narrow" as="div">
+      <Card
+        :title="t('settings.newUsers.title')"
+        :description="t('settings.newUsers.description')"
+      >
+        <div class="flex flex-col gap-2">
+          <Input
+            :model-value="usernameFormat"
+            :label="t('settings.newUsers.format')"
+            :helper="t('settings.newUsers.formatHelper')"
+            autocapitalize="off"
+            spellcheck="false"
+            autocomplete="off"
+            :error-text="formatError"
+            :status="formatState.status"
+            :status-text="formatState.text || (preview ? t('settings.newUsers.example', { example: preview }) : undefined)"
+            class="max-w-xl"
+            @update:model-value="editFormat(String($event ?? ''))"
+          />
+        </div>
+      </Card>
+    </PageSection>
 
-    <Card
-      v-if="loaded && canDelete && !org?.deleteAfter"
-      :title="t('settings.delete.title')"
-      :description="t('settings.delete.description')"
-    >
-      <div><Button variant="danger" @click="startDelete">{{ t('settings.delete.title') }}</Button></div>
-    </Card>
+    <PageSection v-if="loaded && canDelete && !org?.deleteAfter" padding="sm" width="narrow" as="div">
+      <Card
+        :title="t('settings.delete.title')"
+        :description="t('settings.delete.description')"
+      >
+        <div><Button variant="danger" @click="startDelete">{{ t('settings.delete.title') }}</Button></div>
+      </Card>
+    </PageSection>
 
     <Slideover
       v-model:open="deleting"

@@ -5,6 +5,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ApiError, api, type BulkResult, type Group, type GroupBulkResult, type User } from '../lib/api'
 import GroupBulkSummary from './GroupBulkSummary.vue'
+import { useUnsaved } from '../lib/unsaved'
 
 const { t } = useI18n()
 
@@ -103,10 +104,14 @@ async function run() {
     else notify({ type: 'error', title: t('bulk.couldntDoThat'), description: message(e) })
   }
 }
+
+// Closing with changes asks first.
+const unsaved = useUnsaved(open, () => [addUsers.value, removeUsers.value])
 </script>
 
 <template>
   <Slideover
+    :unsaved-changes="unsaved"
     v-model:open="open"
     :title="t('groupBulk.manageMembers')"
     :description="count"

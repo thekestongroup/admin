@@ -12,6 +12,8 @@ import {
   Select,
   Table,
   type TableColumn,
+  PageSection,
+  Tabs,
 } from '@thekestongroup/ui'
 import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
@@ -190,140 +192,145 @@ const tabQuery = (v: string) => {
   return v === 'sign-ins' ? { ...keep, view: 'sign-ins' } : keep
 }
 const tabs = computed(() => [
-  { view: 'actions', label: t('logs.tabs.actions') },
-  { view: 'sign-ins', label: t('logs.tabs.signIns') },
+  { value: 'actions', label: t('logs.tabs.actions') },
+  { value: 'sign-ins', label: t('logs.tabs.signIns') },
 ])
+// The open tab is ?view= in the URL, so Back and reload come back to it.
+const tab = computed({
+  get: () => view.value,
+  set: (v: string) => void router.push({ query: tabQuery(v) }),
+})
 </script>
 
 <template>
-  <div class="flex flex-col gap-6 p-4 sm:p-6">
-    <PageHeader :title="t('logs.title')" :description="t('logs.description')">
-      <nav :aria-label="t('logs.title')" class="flex gap-6 border-b border-ink/10">
-        <RouterLink
-          v-for="tab in tabs"
-          :key="tab.view"
-          :to="{ query: tabQuery(tab.view) }"
-          :aria-current="view === tab.view ? 'page' : undefined"
-          class="-mb-px border-b-2 pb-2 text-sm font-bold"
-          :class="view === tab.view ? 'border-primary text-ink' : 'border-transparent text-ink/65 hover:text-ink'"
-        >
-          {{ tab.label }}
-        </RouterLink>
-      </nav>
-    </PageHeader>
+  <div>
+    <PageSection padding="sm" width="full" as="div">
+      <PageHeader :title="t('logs.title')" :description="t('logs.description')" />
+    </PageSection>
+    <PageSection padding="sm" width="full" as="div">
+      <Tabs v-model="tab" :tabs="tabs" :label="t('logs.title')" />
+    </PageSection>
 
-    <Card v-if="error">
-      <EmptyState :icon="TriangleAlert" :title="t('logs.couldntLoad')" :description="error" />
-    </Card>
-    <template v-else>
+    <PageSection v-if="error" padding="sm" width="full" as="div">
       <Card>
-        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <Select
-            v-if="users.length"
-            v-model="filters.user"
-            :label="t('logs.columns.user')"
-            :placeholder="t('logs.everyone')"
-            searchable
-            multiple
-            :options="userOptions"
-            @update:model-value="apply({ user: ($event as string[] | undefined) ?? [] })"
-          />
-          <Select
-            v-if="view === 'actions'"
-            v-model="filters.action"
-            :label="t('logs.actions.label')"
-            :placeholder="t('logs.everyAction')"
-            searchable
-            multiple
-            :groups="actionOptions"
-            @update:model-value="apply({ action: (($event as string[] | undefined) ?? []).join(',') })"
-          />
-          <template v-else>
-            <Select v-model="filters.result" :label="t('logs.columns.result')" :options="resultOptions" @update:model-value="apply({ result: String($event) })" />
+        <EmptyState :icon="TriangleAlert" :title="t('logs.couldntLoad')" :description="error" />
+      </Card>
+    </PageSection>
+    <template v-else>
+      <PageSection padding="sm" width="full" as="div">
+        <Card>
+          <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <Select
-              v-model="filters.reason"
-              :label="t('logs.whyFailed')"
-              :placeholder="t('logs.anyReason')"
+              v-if="users.length"
+              v-model="filters.user"
+              :label="t('logs.columns.user')"
+              :placeholder="t('logs.everyone')"
+              searchable
               multiple
-              :options="reasonOptions"
-              @update:model-value="apply({ reason: ($event as string[] | undefined) ?? [] })"
+              :options="userOptions"
+              @update:model-value="apply({ user: ($event as string[] | undefined) ?? [] })"
             />
-          </template>
-          <InputDate v-model="filters.from" :label="t('logs.from')" prefer="past" :locale="locale" @update:model-value="apply({ from: $event })" />
-          <InputDate v-model="filters.to" :label="t('logs.to')" prefer="past" :locale="locale" @update:model-value="apply({ to: $event })" />
-        </div>
-        <div v-if="filtered" class="mt-4">
-          <Button size="sm" variant="ghost" @click="clear">{{ t('logs.clearFilters') }}</Button>
-        </div>
-      </Card>
+            <Select
+              v-if="view === 'actions'"
+              v-model="filters.action"
+              :label="t('logs.actions.label')"
+              :placeholder="t('logs.everyAction')"
+              searchable
+              multiple
+              :groups="actionOptions"
+              @update:model-value="apply({ action: (($event as string[] | undefined) ?? []).join(',') })"
+            />
+            <template v-else>
+              <Select v-model="filters.result" :label="t('logs.columns.result')" :options="resultOptions" @update:model-value="apply({ result: String($event) })" />
+              <Select
+                v-model="filters.reason"
+                :label="t('logs.whyFailed')"
+                :placeholder="t('logs.anyReason')"
+                multiple
+                :options="reasonOptions"
+                @update:model-value="apply({ reason: ($event as string[] | undefined) ?? [] })"
+              />
+            </template>
+            <InputDate v-model="filters.from" :label="t('logs.from')" prefer="past" :locale="locale" @update:model-value="apply({ from: $event })" />
+            <InputDate v-model="filters.to" :label="t('logs.to')" prefer="past" :locale="locale" @update:model-value="apply({ to: $event })" />
+          </div>
+          <div v-if="filtered" class="mt-4">
+            <Button size="sm" variant="ghost" @click="clear">{{ t('logs.clearFilters') }}</Button>
+          </div>
+        </Card>
+      </PageSection>
 
-      <Card padding="none">
-        <Table
-          v-if="view === 'actions'"
-          :columns="actionColumns"
-          :rows="actions"
-          row-key="id"
-          :loading="loading"
-          :caption="t('logs.tabs.actions')"
-          size="sm"
-        >
-          <template #cell-createdAt="{ row }"><RelativeTime :date="row.createdAt" class="whitespace-nowrap" /></template>
-          <template #cell-actorName="{ row }">
-            <Link v-if="userLink(row.actorId)" :as="RouterLink" :to="userLink(row.actorId)!">{{ row.actorName }}</Link>
-            <span v-else>{{ row.actorName }}</span>
-            <span v-if="row.supportStaffName" class="block text-xs text-ink/65">{{ t('logs.kestonSupport', { name: row.supportStaffName }) }}</span>
-          </template>
-          <template #cell-action="{ row }">
-            {{ actionLabel(row.action) }}
-            <span v-if="row.targetName && row.targetType !== 'organisation'" class="block text-xs text-ink/65">
-              <Link v-if="row.targetType === 'user' && userLink(row.targetId)" :as="RouterLink" :to="userLink(row.targetId)!">{{ row.targetName }}</Link>
-              <template v-else>{{ row.targetName }}</template>
-            </span>
-          </template>
-          <template #cell-summary="{ row }"><span class="text-ink/65">{{ row.summary }}</span></template>
-          <template #empty>
-            <EmptyState
-              size="sm"
-              :icon="ScrollText"
-              :title="filtered ? t('logs.noMatch') : t('logs.noActions')"
-              :description="t('logs.noActionsDescription')"
-              class="p-0"
-            />
-          </template>
-        </Table>
-        <Table v-else :columns="signInColumns" :rows="signIns" row-key="id" :loading="loading" :caption="t('logs.tabs.signIns')" size="sm">
-          <template #cell-createdAt="{ row }"><RelativeTime :date="row.createdAt" class="whitespace-nowrap" /></template>
-          <template #cell-userName="{ row }">
-            <Link v-if="userLink(row.userId)" :as="RouterLink" :to="userLink(row.userId)!">{{ row.userName }}</Link>
-            <span v-else>{{ row.userName || row.email }}</span>
-            <span v-if="row.userName" class="block text-xs text-ink/65">{{ row.email }}</span>
-            <span v-if="row.supportStaffName" class="block text-xs text-ink/65">{{ t('logs.kestonSupport', { name: row.supportStaffName }) }}</span>
-          </template>
-          <template #cell-method="{ row }">{{ methodLabel(row.method) }}</template>
-          <template #cell-clientName="{ row }">{{ row.clientName ?? t('logs.kestonId') }}</template>
-          <template #cell-success="{ row }">
-            <Badge v-if="row.success" color="green" size="sm">{{ t('logs.signedIn') }}</Badge>
-            <Badge v-else color="red" size="sm">{{ reasonLabel(row.reason) }}</Badge>
-          </template>
-          <template #cell-ip="{ row }">
-            {{ row.ip }}
-            <span v-if="device(row.userAgent)" class="block text-xs text-ink/65" :title="row.userAgent">{{ device(row.userAgent) }}</span>
-          </template>
-          <template #empty>
-            <EmptyState
-              size="sm"
-              :icon="ScrollText"
-              :title="filtered ? t('logs.noMatch') : t('logs.noSignIns')"
-              :description="t('logs.noSignInsDescription')"
-              class="p-0"
-            />
-          </template>
-        </Table>
-      </Card>
+      <PageSection padding="sm" width="full" as="div">
+        <Card padding="none">
+          <Table
+            v-if="view === 'actions'"
+            :columns="actionColumns"
+            :rows="actions"
+            row-key="id"
+            :loading="loading"
+            :caption="t('logs.tabs.actions')"
+            size="sm"
+          >
+            <template #cell-createdAt="{ row }"><RelativeTime :date="row.createdAt" class="whitespace-nowrap" /></template>
+            <template #cell-actorName="{ row }">
+              <Link v-if="userLink(row.actorId)" :as="RouterLink" :to="userLink(row.actorId)!">{{ row.actorName }}</Link>
+              <span v-else>{{ row.actorName }}</span>
+              <span v-if="row.supportStaffName" class="block text-xs text-ink/65">{{ t('logs.kestonSupport', { name: row.supportStaffName }) }}</span>
+            </template>
+            <template #cell-action="{ row }">
+              {{ actionLabel(row.action) }}
+              <span v-if="row.targetName && row.targetType !== 'organisation'" class="block text-xs text-ink/65">
+                <Link v-if="row.targetType === 'user' && userLink(row.targetId)" :as="RouterLink" :to="userLink(row.targetId)!">{{ row.targetName }}</Link>
+                <template v-else>{{ row.targetName }}</template>
+              </span>
+            </template>
+            <template #cell-summary="{ row }"><span class="text-ink/65">{{ row.summary }}</span></template>
+            <template #empty>
+              <EmptyState
+                size="sm"
+                :icon="ScrollText"
+                :title="filtered ? t('logs.noMatch') : t('logs.noActions')"
+                :description="t('logs.noActionsDescription')"
+                class="p-0"
+              />
+            </template>
+          </Table>
+          <Table v-else :columns="signInColumns" :rows="signIns" row-key="id" :loading="loading" :caption="t('logs.tabs.signIns')" size="sm">
+            <template #cell-createdAt="{ row }"><RelativeTime :date="row.createdAt" class="whitespace-nowrap" /></template>
+            <template #cell-userName="{ row }">
+              <Link v-if="userLink(row.userId)" :as="RouterLink" :to="userLink(row.userId)!">{{ row.userName }}</Link>
+              <span v-else>{{ row.userName || row.email }}</span>
+              <span v-if="row.userName" class="block text-xs text-ink/65">{{ row.email }}</span>
+              <span v-if="row.supportStaffName" class="block text-xs text-ink/65">{{ t('logs.kestonSupport', { name: row.supportStaffName }) }}</span>
+            </template>
+            <template #cell-method="{ row }">{{ methodLabel(row.method) }}</template>
+            <template #cell-clientName="{ row }">{{ row.clientName ?? t('logs.kestonId') }}</template>
+            <template #cell-success="{ row }">
+              <Badge v-if="row.success" color="green" size="sm">{{ t('logs.signedIn') }}</Badge>
+              <Badge v-else color="red" size="sm">{{ reasonLabel(row.reason) }}</Badge>
+            </template>
+            <template #cell-ip="{ row }">
+              {{ row.ip }}
+              <span v-if="device(row.userAgent)" class="block text-xs text-ink/65" :title="row.userAgent">{{ device(row.userAgent) }}</span>
+            </template>
+            <template #empty>
+              <EmptyState
+                size="sm"
+                :icon="ScrollText"
+                :title="filtered ? t('logs.noMatch') : t('logs.noSignIns')"
+                :description="t('logs.noSignInsDescription')"
+                class="p-0"
+              />
+            </template>
+          </Table>
+        </Card>
+      </PageSection>
 
-      <div v-if="next" class="flex justify-center">
-        <Button :status="loadingMore ? 'loading' : 'idle'" :loading-text="t('common.loading')" @click="more">{{ t('logs.showOlder') }}</Button>
-      </div>
+      <PageSection v-if="next" padding="sm" width="full" as="div">
+        <div class="flex justify-center">
+          <Button :status="loadingMore ? 'loading' : 'idle'" :loading-text="t('common.loading')" @click="more">{{ t('logs.showOlder') }}</Button>
+        </div>
+      </PageSection>
     </template>
   </div>
 </template>

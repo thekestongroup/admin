@@ -15,6 +15,7 @@ import {
   type TableColumn,
   type TableSort,
   useNotifications,
+  PageSection,
 } from '@thekestongroup/ui'
 import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
@@ -273,10 +274,12 @@ async function toggle(a: User) {
 </script>
 
 <template>
-  <div class="flex flex-col gap-3 p-4 sm:p-6">
-    <PageHeader :title="t('users.title')" :toolbar="toolbar" :link-component="RouterLink">
-      <template v-if="bulk?.count" #toolbar-start>{{ bulk.count }}</template>
-    </PageHeader>
+  <div>
+    <PageSection padding="sm" width="full" as="div">
+      <PageHeader :title="t('users.title')" :toolbar="toolbar" :link-component="RouterLink">
+        <template v-if="bulk?.count" #toolbar-start>{{ bulk.count }}</template>
+      </PageHeader>
+    </PageSection>
     <BulkActions
       v-if="!loadError"
       ref="bulk"
@@ -289,118 +292,126 @@ async function toggle(a: User) {
       @done="bulkDone"
     />
 
-    <FilterCard
-      v-if="showFilters && !loadError"
-      :q="filters.q as string | undefined"
-      :sort="filters.sort as string | undefined"
-      :dir="filters.dir as string | undefined"
-      :active="filterCount"
-      :sort-options="sortOptions"
-      :search-label="t('users.search')"
-      @update:q="list.set({ q: $event })"
-      @update:sort="list.set({ sort: $event })"
-      @update:dir="list.set({ dir: $event === 'asc' ? undefined : $event })"
-      @clear="list.clear(); list.set({ q: undefined }); router.replace({ query: Object.fromEntries(Object.entries(route.query).filter(([k]) => !k.startsWith('attr.'))) })"
-    >
-      <Select :model-value="filters.role" multiple :label="t('users.columns.role')" :placeholder="t('users.anyRole')" :options="roleOptions" @update:model-value="list.set({ role: $event as string[] })" />
-      <Select :model-value="filters.status" multiple :label="t('users.columns.status')" :placeholder="t('users.anyStatus')" :options="statusOptions" @update:model-value="list.set({ status: $event as string[] })" />
-      <Select :model-value="filters.licence" multiple :label="t('users.columns.licences')" :placeholder="t('users.anyLicence')" :options="licenceOptions" @update:model-value="list.set({ licence: $event as string[] })" />
-      <Select v-if="groupOptions.length" :model-value="filters.group" multiple searchable :label="t('users.group')" :placeholder="t('users.anyGroup')" :options="groupOptions" @update:model-value="list.set({ group: $event as string[] })" />
-      <Select :model-value="filters.mfa ?? ALL" :label="t('users.mfa')" :options="mfaOptions" @update:model-value="list.set({ mfa: $event === ALL ? undefined : String($event) })" />
-      <Input :model-value="(filters.department as string | undefined) ?? ''" :label="t('profiles.filters.department')" @update:model-value="list.set({ department: String($event ?? '').trim() })" />
-      <Input :model-value="(filters.jobTitle as string | undefined) ?? ''" :label="t('profiles.filters.jobTitle')" @update:model-value="list.set({ jobTitle: String($event ?? '').trim() })" />
-      <Select v-if="managers.length" :model-value="(filters.manager as string | undefined) ?? ALL" searchable :label="t('profiles.filters.manager')" :options="managerOptions" @update:model-value="list.set({ manager: $event === ALL ? undefined : String($event) })" />
-      <template v-for="d in attributeDefs" :key="d.key">
-        <Select
-          v-if="d.type === 'boolean' || d.type === 'choice'"
-          :model-value="attrFilters[d.key] ?? ALL"
-          :label="d.label"
-          :options="attrOptions(d)"
-          @update:model-value="setAttrFilter(d.key, $event === ALL ? undefined : String($event))"
-        />
-        <Input v-else :model-value="attrFilters[d.key] ?? ''" :label="d.label" @update:model-value="setAttrFilter(d.key, String($event ?? '').trim())" />
-      </template>
-    </FilterCard>
-
-    <Card v-if="loadError">
-      <EmptyState :icon="TriangleAlert" :title="t('users.couldntLoad')" :description="loadError" />
-    </Card>
-
-    <Card v-if="!loadError" padding="none">
-      <Table
-        :columns="columns"
-        :rows="users"
-        row-key="id"
-        :loading="loading"
-        :caption="t('users.title')"
-        :row-link="(row: User) => `/organisations/${orgId}/users/${row.id}`"
-        :link-component="RouterLink"
-        :selectable="canBulk && selectable"
-        :row-label="(row: User) => t('users.select', { name: row.name })"
-        v-model:selected="selected"
-        manual-sort
-        :sort="tableSort"
-        @update:sort="setTableSort"
+    <PageSection v-if="showFilters && !loadError" padding="sm" width="full" as="div">
+      <FilterCard
+        :q="filters.q as string | undefined"
+        :sort="filters.sort as string | undefined"
+        :dir="filters.dir as string | undefined"
+        :active="filterCount"
+        :sort-options="sortOptions"
+        :search-label="t('users.search')"
+        @update:q="list.set({ q: $event })"
+        @update:sort="list.set({ sort: $event })"
+        @update:dir="list.set({ dir: $event === 'asc' ? undefined : $event })"
+        @clear="list.clear(); list.set({ q: undefined }); router.replace({ query: Object.fromEntries(Object.entries(route.query).filter(([k]) => !k.startsWith('attr.'))) })"
       >
-        <template #cell-name="{ row }">
-          {{ row.name }}
-          <Badge v-if="row.support" size="sm" color="blue" class="ml-1">{{ t('users.kestonSupport') }}</Badge>
-          <span v-if="row.id === myId" class="text-ink/65"> {{ t('users.you') }}</span>
-        </template>
-        <template #cell-role="{ row }">
-          <Badge v-if="row.role === 'global_admin'" color="primary" size="sm">
-            <template #leading><ShieldCheck /></template>
-            {{ row.platformAdmin ? t('users.tkgAdmin') : t('users.globalAdmin') }}
-          </Badge>
-          <span v-else-if="row.roles?.length">{{ row.roles.map(roleName).join(', ') }}</span>
-          <span v-else class="text-ink/65">{{ t('users.roleUser') }}</span>
-        </template>
-        <template #cell-licences="{ row }">
-          <span v-if="row.licences?.length">{{ row.licences.map(productName).join(', ') }}</span>
-          <span v-else class="text-ink/65">{{ t('common.none') }}</span>
-        </template>
-        <template #cell-status="{ row }">
-          <Badge v-if="row.status === 'disabled'" color="basic" size="sm">{{ t('users.status.disabled') }}</Badge>
-          <Badge v-else-if="row.locked" color="yellow" size="sm">
-            <template #leading><Lock /></template>
-            {{ t('users.status.locked') }}
-          </Badge>
-          <Badge v-else color="green" size="sm">{{ t('users.status.active') }}</Badge>
-        </template>
-        <template #cell-actions="{ row }">
-          <span v-if="row.support" class="text-xs text-ink/65">{{ t('users.until', { date: formatDateTime(row.expiresAt!) }) }}</span>
-          <Menu
-            v-else-if="row.canChange && rowActions(row).length"
-            :items="rowActions(row)"
-            :label="t('common.actionsFor', { name: row.name })"
-            size="sm"
+        <Select :model-value="filters.role" multiple :label="t('users.columns.role')" :placeholder="t('users.anyRole')" :options="roleOptions" @update:model-value="list.set({ role: $event as string[] })" />
+        <Select :model-value="filters.status" multiple :label="t('users.columns.status')" :placeholder="t('users.anyStatus')" :options="statusOptions" @update:model-value="list.set({ status: $event as string[] })" />
+        <Select :model-value="filters.licence" multiple :label="t('users.columns.licences')" :placeholder="t('users.anyLicence')" :options="licenceOptions" @update:model-value="list.set({ licence: $event as string[] })" />
+        <Select v-if="groupOptions.length" :model-value="filters.group" multiple searchable :label="t('users.group')" :placeholder="t('users.anyGroup')" :options="groupOptions" @update:model-value="list.set({ group: $event as string[] })" />
+        <Select :model-value="filters.mfa ?? ALL" :label="t('users.mfa')" :options="mfaOptions" @update:model-value="list.set({ mfa: $event === ALL ? undefined : String($event) })" />
+        <Input :model-value="(filters.department as string | undefined) ?? ''" :label="t('profiles.filters.department')" @update:model-value="list.set({ department: String($event ?? '').trim() })" />
+        <Input :model-value="(filters.jobTitle as string | undefined) ?? ''" :label="t('profiles.filters.jobTitle')" @update:model-value="list.set({ jobTitle: String($event ?? '').trim() })" />
+        <Select v-if="managers.length" :model-value="(filters.manager as string | undefined) ?? ALL" searchable :label="t('profiles.filters.manager')" :options="managerOptions" @update:model-value="list.set({ manager: $event === ALL ? undefined : String($event) })" />
+        <template v-for="d in attributeDefs" :key="d.key">
+          <Select
+            v-if="d.type === 'boolean' || d.type === 'choice'"
+            :model-value="attrFilters[d.key] ?? ALL"
+            :label="d.label"
+            :options="attrOptions(d)"
+            @update:model-value="setAttrFilter(d.key, $event === ALL ? undefined : String($event))"
           />
+          <Input v-else :model-value="attrFilters[d.key] ?? ''" :label="d.label" @update:model-value="setAttrFilter(d.key, String($event ?? '').trim())" />
         </template>
-        <template #empty>
-          <EmptyState
-            size="sm"
-            :icon="Users"
-            :title="filtered ? t('users.noMatch') : t('users.none')"
-            :description="filtered ? t('users.noMatchDescription') : t('users.noneDescription')"
-            class="p-0"
-          />
-        </template>
-      </Table>
-    </Card>
+      </FilterCard>
+    </PageSection>
+
+    <PageSection v-if="loadError" padding="sm" width="full" as="div">
+      <Card>
+        <EmptyState :icon="TriangleAlert" :title="t('users.couldntLoad')" :description="loadError" />
+      </Card>
+    </PageSection>
+
+    <PageSection v-if="!loadError" padding="sm" width="full" as="div">
+      <Card padding="none">
+        <Table
+          :columns="columns"
+          :rows="users"
+          row-key="id"
+          :loading="loading"
+          :caption="t('users.title')"
+          :row-link="(row: User) => `/organisations/${orgId}/users/${row.id}`"
+          :link-component="RouterLink"
+          :selectable="canBulk && selectable"
+          :row-label="(row: User) => t('users.select', { name: row.name })"
+          v-model:selected="selected"
+          manual-sort
+          :sort="tableSort"
+          @update:sort="setTableSort"
+        >
+          <template #cell-name="{ row }">
+            {{ row.name }}
+            <Badge v-if="row.support" size="sm" color="blue" class="ml-1">{{ t('users.kestonSupport') }}</Badge>
+            <span v-if="row.id === myId" class="text-ink/65"> {{ t('users.you') }}</span>
+          </template>
+          <template #cell-role="{ row }">
+            <Badge v-if="row.role === 'global_admin'" color="primary" size="sm">
+              <template #leading><ShieldCheck /></template>
+              {{ row.platformAdmin ? t('users.tkgAdmin') : t('users.globalAdmin') }}
+            </Badge>
+            <span v-else-if="row.roles?.length">{{ row.roles.map(roleName).join(', ') }}</span>
+            <span v-else class="text-ink/65">{{ t('users.roleUser') }}</span>
+          </template>
+          <template #cell-licences="{ row }">
+            <span v-if="row.licences?.length">{{ row.licences.map(productName).join(', ') }}</span>
+            <span v-else class="text-ink/65">{{ t('common.none') }}</span>
+          </template>
+          <template #cell-status="{ row }">
+            <Badge v-if="row.status === 'disabled'" color="basic" size="sm">{{ t('users.status.disabled') }}</Badge>
+            <Badge v-else-if="row.locked" color="yellow" size="sm">
+              <template #leading><Lock /></template>
+              {{ t('users.status.locked') }}
+            </Badge>
+            <Badge v-else color="green" size="sm">{{ t('users.status.active') }}</Badge>
+          </template>
+          <template #cell-actions="{ row }">
+            <span v-if="row.support" class="text-xs text-ink/65">{{ t('users.until', { date: formatDateTime(row.expiresAt!) }) }}</span>
+            <Menu
+              v-else-if="row.canChange && rowActions(row).length"
+              :items="rowActions(row)"
+              :label="t('common.actionsFor', { name: row.name })"
+              size="sm"
+            />
+          </template>
+          <template #empty>
+            <EmptyState
+              size="sm"
+              :icon="Users"
+              :title="filtered ? t('users.noMatch') : t('users.none')"
+              :description="filtered ? t('users.noMatchDescription') : t('users.noneDescription')"
+              class="p-0"
+            />
+          </template>
+        </Table>
+      </Card>
+    </PageSection>
 
     <!-- Requests to move accounts between organisations (global admins) -->
-    <AccountMovesCard v-if="iAmGlobalAdmin && !loadError" :org-id="orgId" @changed="load" />
+    <PageSection v-if="iAmGlobalAdmin && !loadError" padding="sm" width="full" as="div">
+      <AccountMovesCard :org-id="orgId" @changed="load" />
+    </PageSection>
 
     <!-- Guests from other organisations -->
-    <GuestsCard
-      v-if="!loadError && has('users.view')"
-      v-model:inviting="invitingGuest"
-      :org-id="orgId"
-      :can="has"
-      :roles="roleCatalogue"
-      :my-permissions="org?.permissions ?? []"
-      :global-admin="iAmGlobalAdmin"
-    />
+    <PageSection v-if="!loadError && has('users.view')" padding="sm" width="full" as="div">
+      <GuestsCard
+        v-model:inviting="invitingGuest"
+        :org-id="orgId"
+        :can="has"
+        :roles="roleCatalogue"
+        :my-permissions="org?.permissions ?? []"
+        :global-admin="iAmGlobalAdmin"
+      />
+    </PageSection>
 
     <!-- Add a user -->
     <AddUserSlideover

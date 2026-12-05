@@ -19,6 +19,7 @@ import {
 import { computed, onMounted, ref } from 'vue'
 import { api, type AdminRole, type Guest, type PermissionId } from '../lib/api'
 import { useI18n } from 'vue-i18n'
+import { useUnsaved } from '../lib/unsaved'
 
 const { t } = useI18n()
 
@@ -147,6 +148,12 @@ function actions(g: Guest): MenuItem[] {
     out.push({ label: g.status === 'pending' ? t('guests.withdraw') : t('guests.remove'), icon: Trash2, onSelect: () => (removing.value = g) })
   return out
 }
+
+// Closing with changes asks first.
+const inviteUnsaved = useUnsaved(inviting, () => email.value)
+
+// Closing with changes asks first.
+const rolesUnsaved = useUnsaved(editingOpen, () => chosen.value)
 </script>
 
 <template>
@@ -184,7 +191,7 @@ function actions(g: Guest): MenuItem[] {
     </Table>
   </Card>
 
-  <Slideover v-model:open="inviting" :title="t('guests.invitePanel.title')" :description="t('guests.invitePanel.description')">
+  <Slideover :unsaved-changes="inviteUnsaved" v-model:open="inviting" @discard="email = ''" :title="t('guests.invitePanel.title')" :description="t('guests.invitePanel.description')">
     <template #body>
       <form id="invite-guest" @submit.prevent="invite">
         <Input
@@ -206,6 +213,7 @@ function actions(g: Guest): MenuItem[] {
   </Slideover>
 
   <Slideover
+    :unsaved-changes="rolesUnsaved"
     v-model:open="editingOpen"
     :title="t('guests.rolesPanel.title', { name: editing?.name ?? '' })"
     :description="t('guests.rolesPanel.description', { name: editing?.name ?? '' })"

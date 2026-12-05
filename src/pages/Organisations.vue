@@ -11,6 +11,7 @@ import {
   Table,
   type TableColumn,
   formatDate,
+  PageSection,
 } from '@thekestongroup/ui'
 import { computed, onMounted, ref, useId } from 'vue'
 import { RouterLink } from 'vue-router'
@@ -71,75 +72,85 @@ const columns = computed<TableColumn<Organisation>[]>(() => [
 </script>
 
 <template>
-  <div class="flex flex-col gap-6 p-4 sm:p-6">
-    <PageHeader
-      :title="t('nav.organisations')"
-      :description="t('organisations.description')"
-    >
-      <template #actions>
-        <Button variant="primary" :as="RouterLink" to="/create-organisation">
-          <template #leading><Plus /></template>
-          {{ t('organisations.new') }}
-        </Button>
-      </template>
-    </PageHeader>
-
-    <Card v-if="showSetting">
-      <!-- A settings row with a switch: SettingsRow's control column is wide, so this one is laid out by hand. -->
-      <div class="flex items-start justify-between gap-4 sm:gap-6">
-        <div class="flex min-w-0 flex-col gap-0.5">
-          <p :id="verificationLabelId" class="text-sm font-bold">{{ t('organisations.requireVerification.title') }}</p>
-          <p class="text-sm text-ink/65">{{ t('organisations.requireVerification.description') }}</p>
-        </div>
-        <Switch
-          v-model="requireVerification"
-          :label="t('organisations.requireVerification.title')"
-          hide-label
-          :aria-labelledby="verificationLabelId"
-          :status="settingState.status"
-          :status-text="settingState.text"
-          class="shrink-0"
-          @update:model-value="saveSetting"
-        />
-      </div>
-    </Card>
-
-    <div v-if="awaiting.length" class="flex items-center gap-3">
-      <Badge color="yellow">{{ t('organisations.awaitingVerification') }}: {{ awaiting.length }}</Badge>
-      <Button size="sm" @click="onlyAwaiting = !onlyAwaiting">
-        {{ onlyAwaiting ? t('organisations.showAll') : t('organisations.onlyAwaiting') }}
-      </Button>
-    </div>
-
-    <Card v-if="loadError">
-      <EmptyState :icon="TriangleAlert" :title="t('organisations.couldntLoad')" :description="loadError" />
-    </Card>
-    <Card v-else padding="none">
-      <Table
-        :columns="columns"
-        :rows="rows"
-        row-key="id"
-        :loading="loading"
-        :caption="t('nav.organisations')"
-        :row-link="(row: Organisation) => `/organisations/${row.id}`"
-        :link-component="RouterLink"
+  <div>
+    <PageSection padding="sm" width="full" as="div">
+      <PageHeader
+        :title="t('nav.organisations')"
+        :description="t('organisations.description')"
       >
-        <template #cell-name="{ row }">
-          {{ row.name }}
-          <Badge v-if="!row.verified" color="yellow" class="ms-2">{{ t('organisations.awaitingVerification') }}</Badge>
-          <Badge v-if="row.deleteAfter" color="red" class="ms-2">{{ t('organisations.scheduledForDeletion') }}</Badge>
+        <template #actions>
+          <Button variant="primary" :as="RouterLink" to="/create-organisation">
+            <template #leading><Plus /></template>
+            {{ t('organisations.new') }}
+          </Button>
         </template>
-        <template #cell-createdAt="{ row }">{{ formatDate(row.createdAt) }}</template>
-        <template #empty>
-          <EmptyState
-            size="sm"
-            :icon="Building2"
-            :title="t('organisations.none')"
-            :description="t('organisations.noneDescription')"
-            class="p-0"
+      </PageHeader>
+    </PageSection>
+
+    <PageSection v-if="showSetting" padding="sm" width="full" as="div">
+      <Card>
+        <!-- A settings row with a switch: SettingsRow's control column is wide, so this one is laid out by hand. -->
+        <div class="flex items-start justify-between gap-4 sm:gap-6">
+          <div class="flex min-w-0 flex-col gap-0.5">
+            <p :id="verificationLabelId" class="text-sm font-bold">{{ t('organisations.requireVerification.title') }}</p>
+            <p class="text-sm text-ink/65">{{ t('organisations.requireVerification.description') }}</p>
+          </div>
+          <Switch
+            v-model="requireVerification"
+            :label="t('organisations.requireVerification.title')"
+            hide-label
+            :aria-labelledby="verificationLabelId"
+            :status="settingState.status"
+            :status-text="settingState.text"
+            class="shrink-0"
+            @update:model-value="saveSetting"
           />
-        </template>
-      </Table>
-    </Card>
+        </div>
+      </Card>
+    </PageSection>
+
+    <PageSection v-if="awaiting.length" padding="sm" width="full" as="div">
+      <div class="flex items-center gap-3">
+        <Badge color="yellow">{{ t('organisations.awaitingVerification') }}: {{ awaiting.length }}</Badge>
+        <Button size="sm" @click="onlyAwaiting = !onlyAwaiting">
+          {{ onlyAwaiting ? t('organisations.showAll') : t('organisations.onlyAwaiting') }}
+        </Button>
+      </div>
+    </PageSection>
+
+    <PageSection v-if="loadError" padding="sm" width="full" as="div">
+      <Card>
+        <EmptyState :icon="TriangleAlert" :title="t('organisations.couldntLoad')" :description="loadError" />
+      </Card>
+    </PageSection>
+    <PageSection v-else padding="sm" width="full" as="div">
+      <Card padding="none">
+        <Table
+          :columns="columns"
+          :rows="rows"
+          row-key="id"
+          :loading="loading"
+          :caption="t('nav.organisations')"
+          :row-link="(row: Organisation) => `/organisations/${row.id}`"
+          :link-component="RouterLink"
+        >
+          <template #cell-name="{ row }">
+            {{ row.name }}
+            <Badge v-if="!row.verified" color="yellow" class="ms-2">{{ t('organisations.awaitingVerification') }}</Badge>
+            <Badge v-if="row.deleteAfter" color="red" class="ms-2">{{ t('organisations.scheduledForDeletion') }}</Badge>
+          </template>
+          <template #cell-createdAt="{ row }">{{ formatDate(row.createdAt) }}</template>
+          <template #empty>
+            <EmptyState
+              size="sm"
+              :icon="Building2"
+              :title="t('organisations.none')"
+              :description="t('organisations.noneDescription')"
+              class="p-0"
+            />
+          </template>
+        </Table>
+      </Card>
+    </PageSection>
   </div>
 </template>

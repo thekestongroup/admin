@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { BellRing, ShieldCheck } from '@lucide/vue'
-import { AsyncState, Badge, Button, Card, EmptyState, PageHeader, RelativeTime, Select } from '@thekestongroup/ui'
+import { AsyncState, Badge, Button, Card, EmptyState, PageHeader, RelativeTime, Select, PageSection } from '@thekestongroup/ui'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -64,33 +64,39 @@ const tone = (s: string) => (s === 'critical' ? 'red' : s === 'warning' ? 'yello
 </script>
 
 <template>
-  <div class="flex max-w-4xl flex-col gap-6 p-4 sm:p-6">
-    <PageHeader
-      :title="t('securityAlerts.title')"
-      :description="t('securityAlerts.description')"
-      :breadcrumb="[{ label: t('nav.security'), icon: ShieldCheck }, { label: t('securityAlerts.title') }]"
-    />
-    <div class="flex flex-wrap gap-3">
-      <Select v-model="kind" :label="t('securityAlerts.kind')" :options="kindOptions" class="w-64" />
-      <Select v-model="severity" :label="t('securityAlerts.severity')" :options="severityOptions" class="w-48" />
-    </div>
-    <AsyncState card :error="error" :error-title="t('securityAlerts.couldntLoad')" :loading="loading && !items.length" :loading-label="t('common.loading')">
-      <Card v-if="!items.length"><EmptyState :icon="BellRing" :title="t('securityAlerts.none')" :description="t('securityAlerts.noneDescription')" /></Card>
-      <template v-else>
-        <ul class="flex flex-col gap-3">
-          <li v-for="a in items" :key="a.id">
-            <Card>
-              <div class="flex flex-wrap items-center gap-2">
-                <Badge :color="tone(a.severity)">{{ t(`securityAlerts.severities.${a.severity}`) }}</Badge>
-                <span class="font-bold">{{ t(`securityAlerts.kinds.${a.kind}.label`) }}</span>
-                <RelativeTime :date="a.createdAt" class="ml-auto text-sm text-ink/65" />
-              </div>
-              <p class="mt-1 text-sm">{{ text(a) }}</p>
-            </Card>
-          </li>
-        </ul>
-        <div v-if="next"><Button variant="basic" :disabled="loading" @click="load(true)">{{ t('securityAlerts.more') }}</Button></div>
-      </template>
-    </AsyncState>
+  <div>
+    <PageSection padding="sm" width="wide" as="div">
+      <PageHeader
+        :title="t('securityAlerts.title')"
+        :description="t('securityAlerts.description')"
+        :breadcrumb="[{ label: t('nav.security'), icon: ShieldCheck }, { label: t('securityAlerts.title') }]"
+      />
+    </PageSection>
+    <PageSection padding="sm" width="wide" as="div">
+      <div class="flex flex-wrap gap-3">
+        <Select v-model="kind" :label="t('securityAlerts.kind')" :options="kindOptions" class="w-64" />
+        <Select v-model="severity" :label="t('securityAlerts.severity')" :options="severityOptions" class="w-48" />
+      </div>
+    </PageSection>
+    <PageSection padding="sm" width="wide" as="div">
+      <AsyncState card :error="error" :error-title="t('securityAlerts.couldntLoad')" :loading="loading && !items.length" :loading-label="t('common.loading')">
+        <Card v-if="!items.length"><EmptyState :icon="BellRing" :title="t('securityAlerts.none')" :description="t('securityAlerts.noneDescription')" /></Card>
+        <template v-else>
+          <ul class="flex flex-col gap-3">
+            <li v-for="a in items" :key="a.id">
+              <Card>
+                <div class="flex flex-wrap items-center gap-2">
+                  <Badge :color="tone(a.severity)">{{ t(`securityAlerts.severities.${a.severity}`) }}</Badge>
+                  <span class="font-bold">{{ t(`securityAlerts.kinds.${a.kind}.label`) }}</span>
+                  <RelativeTime :date="a.createdAt" class="ml-auto text-sm text-ink/65" />
+                </div>
+                <p class="mt-1 text-sm">{{ text(a) }}</p>
+              </Card>
+            </li>
+          </ul>
+          <div v-if="next"><Button variant="basic" :disabled="loading" @click="load(true)">{{ t('securityAlerts.more') }}</Button></div>
+        </template>
+      </AsyncState>
+    </PageSection>
   </div>
 </template>

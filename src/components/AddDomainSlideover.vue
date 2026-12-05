@@ -4,6 +4,7 @@ import { Button, type ButtonStatus, Checkbox, Input, Slideover, useNotifications
 import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ApiError, api, type OrgDomain } from '../lib/api'
+import { useUnsaved } from '../lib/unsaved'
 
 const { t } = useI18n()
 
@@ -61,10 +62,13 @@ async function copy(text: string) {
     notify({ type: 'error', title: t('domains.couldntCopy') })
   }
 }
+
+// Closing with changes asks first.
+const unsaved = useUnsaved(open, () => [domain.value, override.value])
 </script>
 
 <template>
-  <Slideover v-model:open="open" :title="t('domains.add')" :description="added ? t('domains.recordDescription') : t('domains.addDescription')" initial-focus="auto">
+  <Slideover :unsaved-changes="unsaved && !added" v-model:open="open" :title="t('domains.add')" :description="added ? t('domains.recordDescription') : t('domains.addDescription')" initial-focus="auto">
     <template #body>
       <div v-if="added?.record" class="flex flex-col gap-4">
         <p class="text-sm">{{ t('domains.recordIntro', { domain: added.domain }) }}</p>

@@ -3,7 +3,6 @@ import { AppWindow, Copy, ImageUp, KeyRound, Pencil, Plus, RectangleEllipsis, Sh
 import {
   Avatar,
   Badge,
-  Breadcrumb,
   Button,
   type ButtonStatus,
   Card,
@@ -22,6 +21,7 @@ import {
   SummaryList,
   Tabs,
   useNotifications,
+  PageSection,
 } from '@thekestongroup/ui'
 import { computed, nextTick, onMounted, reactive, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
@@ -37,6 +37,7 @@ import SignInCard from '../components/SignInCard.vue'
 import RemovePasskeysSlideover from '../components/RemovePasskeysSlideover.vue'
 import { ApiError, api, loadMe, type Group, type Organisation, type Permission, type PermissionId, type User, type UserDetail } from '../lib/api'
 import { useI18n } from 'vue-i18n'
+import { useUnsaved } from '../lib/unsaved'
 
 const { t } = useI18n()
 
@@ -359,182 +360,199 @@ async function toggle() {
     toggling.value = false
   }
 }
+
+// Closing with changes asks first.
+const editUnsaved = useUnsaved(editing, () => form)
+
+// Closing with changes asks first.
+const resetUnsaved = useUnsaved(resetting, () => [newPassword.value, resetAuto.value, resetRequireChange.value])
 </script>
 
 <template>
-  <div class="flex max-w-4xl flex-col gap-6 p-4 sm:p-6">
-    <Card v-if="error">
-      <EmptyState :icon="TriangleAlert" :title="t('userDetail.couldntLoad')" :description="error" />
-    </Card>
-    <div v-else-if="!user" class="flex justify-center py-12"><Spinner :label="t('common.loading')" /></div>
+  <div>
+    <PageSection v-if="error" padding="sm" width="wide" as="div">
+      <Card>
+        <EmptyState :icon="TriangleAlert" :title="t('userDetail.couldntLoad')" :description="error" />
+      </Card>
+    </PageSection>
+    <PageSection v-else-if="!user" padding="sm" width="wide" as="div">
+      <div class="flex justify-center py-12"><Spinner :label="t('common.loading')" /></div>
+    </PageSection>
     <template v-else>
-      <Breadcrumb :items="trail" :link-component="RouterLink" />
-      <PageHeader :title="user.name" :description="user.email" :toolbar="toolbar">
-        <template #badge>
-          <Badge v-if="user.status === 'disabled'" color="basic">{{ t('users.status.disabled') }}</Badge>
-          <Badge v-else-if="user.locked" color="yellow">{{ t('users.status.locked') }}</Badge>
-          <Badge v-else color="green">{{ t('users.status.active') }}</Badge>
-        </template>
-      </PageHeader>
+      <PageSection padding="sm" width="wide" as="div">
+        <PageHeader :breadcrumb="trail" :link-component="RouterLink" :title="user.name" :description="user.email" :toolbar="toolbar">
+          <template #badge>
+            <Badge v-if="user.status === 'disabled'" color="basic">{{ t('users.status.disabled') }}</Badge>
+            <Badge v-else-if="user.locked" color="yellow">{{ t('users.status.locked') }}</Badge>
+            <Badge v-else color="green">{{ t('users.status.active') }}</Badge>
+          </template>
+        </PageHeader>
+      </PageSection>
 
-      <Card v-if="user.support">
-        <p class="text-sm">
-          {{ t('userDetail.supportAccount', { org: org?.name, date: formatDate(user.expiresAt!) }) }}
-        </p>
-      </Card>
+      <PageSection v-if="user.support" padding="sm" width="wide" as="div">
+        <Card>
+          <p class="text-sm">
+            {{ t('userDetail.supportAccount', { org: org?.name, date: formatDate(user.expiresAt!) }) }}
+          </p>
+        </Card>
+      </PageSection>
 
-      <Card v-else-if="!user.canChange">
-        <p class="text-sm">
-          {{ t('userDetail.cantChange', { name: user.name }) }}
-        </p>
-      </Card>
+      <PageSection v-else-if="!user.canChange" padding="sm" width="wide" as="div">
+        <Card>
+          <p class="text-sm">
+            {{ t('userDetail.cantChange', { name: user.name }) }}
+          </p>
+        </Card>
+      </PageSection>
 
-      <Tabs v-model="tab" :tabs="tabs" :label="t('userDetail.label')">
-        <template #account>
-          <div class="flex flex-col gap-6">
-              <Card :title="t('userDetail.profile')">
-                <template v-if="can('users.edit')" #actions>
-                  <Button size="sm" @click="startEdit">
-                    <template #leading><Pencil /></template>
-                    {{ t('userDetail.edit') }}
-                  </Button>
-                </template>
-                <div class="flex flex-col gap-4 @sm:flex-row @sm:items-start @sm:gap-6">
-                  <Avatar :user="{ name: user.name, avatar: user.avatar }" size="xl" decorative />
-                  <SummaryList :items="details" class="min-w-0 flex-1" />
-                </div>
-              </Card>
-
-              <UserProfileCard :org-id="orgId" :user="user" :can-edit="can('users.edit')" @changed="reload" />
-
-              <Card v-if="can('users.reset_password')" :title="t('password.label')" :description="t('userDetail.passwordDescription')">
-                <div><Button @click="startReset">{{ t('users.resetPassword') }}</Button></div>
-              </Card>
-
-              <Card v-if="!user.support" :title="t('userDetail.mfaTitle')">
-                <template #actions>
-                  <Badge v-if="user.mfa" color="green">{{ t('userDetail.on') }}</Badge>
-                  <Badge v-else color="yellow">{{ t('userDetail.off') }}</Badge>
-                </template>
-                <div class="flex flex-col gap-3">
-                  <p v-if="user.mfa" class="text-sm text-ink/65">
-                    {{ user.passkeys ? t('userDetail.mfaWithPasskey', { count: passkeyCount }) : t('userDetail.mfaWithApp') }}
-                    {{ t('userDetail.mfaLost') }}
-                  </p>
-                  <p v-else class="text-sm text-ink/65">
-                    {{ t('userDetail.mfaPasswordOnly') }}
-                  </p>
-                  <div v-if="user.mfa && can('users.mfa')" class="flex flex-wrap gap-2">
-                    <Button variant="danger" @click="confirmMfaOff = true">{{ t('userDetail.turnOffMfa') }}</Button>
-                    <Button v-if="user.passkeys" @click="removingPasskeys = true">{{ t('passkeys.remove') }}</Button>
+      <PageSection padding="sm" width="wide" as="div">
+        <Tabs v-model="tab" :tabs="tabs" :label="t('userDetail.label')">
+          <template #account>
+            <div class="flex flex-col gap-6">
+                <Card :title="t('userDetail.profile')">
+                  <template v-if="can('users.edit')" #actions>
+                    <Button size="sm" @click="startEdit">
+                      <template #leading><Pencil /></template>
+                      {{ t('userDetail.edit') }}
+                    </Button>
+                  </template>
+                  <div class="flex flex-col gap-4 @sm:flex-row @sm:items-start @sm:gap-6">
+                    <Avatar :user="{ name: user.name, avatar: user.avatar }" size="xl" decorative />
+                    <SummaryList :items="details" class="min-w-0 flex-1" />
                   </div>
-                </div>
-              </Card>
+                </Card>
 
-              <SignInCard
-                v-if="!user.support"
-                ref="signInCard"
-                :org-id="orgId"
-                :user="user"
-                :can-require-password="can('users.reset_password')"
-                :can-issue-passes="can('users.access_pass')"
-              />
+                <UserProfileCard :org-id="orgId" :user="user" :can-edit="can('users.edit')" @changed="reload" />
 
-              <AdminRolesCard
-                v-if="!user.support && !isMe && user.canChange && (iAmGlobalAdmin || can('permissions.assign'))"
-                :org-id="orgId"
-                :user="user"
-                :i-am-global-admin="iAmGlobalAdmin"
-                :i-am-platform-admin="iAmPlatformAdmin"
-                :platform-org="org?.isPlatform"
-                :my-permissions="org?.permissions ?? []"
-                @changed="reload"
-              />
+                <Card v-if="can('users.reset_password')" :title="t('password.label')" :description="t('userDetail.passwordDescription')">
+                  <div><Button @click="startReset">{{ t('users.resetPassword') }}</Button></div>
+                </Card>
 
-              <Card
-                v-if="!user.support"
-                :title="t('userDetail.groupsAndPermissions')"
-                :description="t('userDetail.groupsDescription')"
-              >
-                <div class="flex flex-col gap-4">
-                  <p v-if="user.role === 'global_admin'" class="text-sm">{{ t('userDetail.globalAdminCan') }}</p>
-                  <ul v-else-if="user.permissions.length" class="flex flex-wrap gap-2" :aria-label="t('groupDetail.permissions')">
-                    <li v-for="p in catalog.filter((c) => user!.permissions.includes(c.id))" :key="p.id">
-                      <Badge size="sm" color="primary">{{ p.label }}</Badge>
-                    </li>
-                  </ul>
-                  <p v-else class="text-sm text-ink/65">{{ t('userDetail.noPermissions') }}</p>
+                <Card v-if="!user.support" :title="t('userDetail.mfaTitle')">
+                  <template #actions>
+                    <Badge v-if="user.mfa" color="green">{{ t('userDetail.on') }}</Badge>
+                    <Badge v-else color="yellow">{{ t('userDetail.off') }}</Badge>
+                  </template>
                   <div class="flex flex-col gap-3">
-                    <p class="text-sm font-bold">{{ t('nav.groups') }}</p>
-                    <ul v-if="user.groups.length" class="flex flex-col divide-y divide-ink/10">
-                      <li v-for="g in user.groups" :key="g.id" class="flex items-center gap-3 py-2 first:pt-0 last:pb-0">
-                        <span class="flex min-w-0 flex-1 flex-col">
-                          <Link :as="RouterLink" :to="`/organisations/${orgId}/groups/${g.id}`" class="truncate text-sm">{{ g.name }}</Link>
-                          <span class="text-xs text-ink/65">
-                            {{ g.permissions.length ? t('userDetail.gives', g.permissions.length) : t('userDetail.appAccessOnly') }}
-                          </span>
-                        </span>
-                        <Button
-                          v-if="mayChange(allGroups.find((x) => x.id === g.id) ?? g)"
-                          size="sm"
-                          variant="ghost"
-                          :status="groupBusy === g.id ? 'loading' : 'idle'"
-                          @click="removeFromGroup(g)"
-                        >
-                          {{ t('common.remove') }}<span class="sr-only"> {{ t('userDetail.fromGroup', { name: g.name }) }}</span>
-                        </Button>
-                      </li>
-                    </ul>
-                    <p v-else class="text-sm text-ink/65">{{ t('userDetail.noGroups') }}</p>
-                    <div v-if="groupOptions.length" class="flex items-start gap-2">
-                      <Select v-model="groupChoice" :label="t('userDetail.addToGroup')" :options="groupOptions" :placeholder="t('userDetail.chooseGroup')" class="flex-1" />
-                      <Button
-                        class="mt-6.5 shrink-0"
-                        :disabled="!groupChoice"
-                        :status="groupBusy === 'add' ? 'loading' : 'idle'"
-                        :loading-text="t('addUser.adding')"
-                        @click="addToGroup"
-                      >
-                        <template #leading><Plus /></template>
-                        {{ t('common.add') }}
-                      </Button>
+                    <p v-if="user.mfa" class="text-sm text-ink/65">
+                      {{ user.passkeys ? t('userDetail.mfaWithPasskey', { count: passkeyCount }) : t('userDetail.mfaWithApp') }}
+                      {{ t('userDetail.mfaLost') }}
+                    </p>
+                    <p v-else class="text-sm text-ink/65">
+                      {{ t('userDetail.mfaPasswordOnly') }}
+                    </p>
+                    <div v-if="user.mfa && can('users.mfa')" class="flex flex-wrap gap-2">
+                      <Button variant="danger" @click="confirmMfaOff = true">{{ t('userDetail.turnOffMfa') }}</Button>
+                      <Button v-if="user.passkeys" @click="removingPasskeys = true">{{ t('passkeys.remove') }}</Button>
                     </div>
                   </div>
-                </div>
-              </Card>
+                </Card>
 
-              <Card v-if="!isMe && can('users.status')" :title="t('userDetail.access')" :description="user.status === 'active' ? t('userDetail.disablingSignsOut') : t('userDetail.cantSignIn')">
-                <div>
-                  <Button :variant="user.status === 'active' ? 'danger' : 'primary'" :status="toggling ? 'loading' : 'idle'" @click="toggle">
-                    {{ user.status === 'active' ? t('userDetail.disableUser') : t('userDetail.enableUser') }}
-                  </Button>
-                </div>
-              </Card>
+                <SignInCard
+                  v-if="!user.support"
+                  ref="signInCard"
+                  :org-id="orgId"
+                  :user="user"
+                  :can-require-password="can('users.reset_password')"
+                  :can-issue-passes="can('users.access_pass')"
+                />
 
-              <RecentActivity v-if="org?.permissions?.includes('reports.view')" :org-id="orgId" :user-id="userId" />
-              <MoveAccountCard v-if="iAmGlobalAdmin && !isMe && !user.support && !user.platformAdmin" :org-id="orgId" :user="user" />
-              <DeleteUserCard v-if="!isMe && can('users.delete')" :org-id="orgId" :user="user" />
-          </div>
-        </template>
-        <template #licences>
-          <div class="flex flex-col gap-6">
-              <LicencesCard
-                v-if="!user.support"
-                v-model="user.licences"
-                :org-id="orgId"
-                :user-id="userId"
-                :name="user.name"
-                :can-edit="can('users.licences')"
-                :sources="user.licenceSources"
-                @saved="reload"
-              />
-            <UserAppsCard :org-id="orgId" :user-id="userId" :name="user.name" />
-          </div>
-        </template>
-      </Tabs>
+                <AdminRolesCard
+                  v-if="!user.support && !isMe && user.canChange && (iAmGlobalAdmin || can('permissions.assign'))"
+                  :org-id="orgId"
+                  :user="user"
+                  :i-am-global-admin="iAmGlobalAdmin"
+                  :i-am-platform-admin="iAmPlatformAdmin"
+                  :platform-org="org?.isPlatform"
+                  :my-permissions="org?.permissions ?? []"
+                  @changed="reload"
+                />
+
+                <Card
+                  v-if="!user.support"
+                  :title="t('userDetail.groupsAndPermissions')"
+                  :description="t('userDetail.groupsDescription')"
+                >
+                  <div class="flex flex-col gap-4">
+                    <p v-if="user.role === 'global_admin'" class="text-sm">{{ t('userDetail.globalAdminCan') }}</p>
+                    <ul v-else-if="user.permissions.length" class="flex flex-wrap gap-2" :aria-label="t('groupDetail.permissions')">
+                      <li v-for="p in catalog.filter((c) => user!.permissions.includes(c.id))" :key="p.id">
+                        <Badge size="sm" color="primary">{{ p.label }}</Badge>
+                      </li>
+                    </ul>
+                    <p v-else class="text-sm text-ink/65">{{ t('userDetail.noPermissions') }}</p>
+                    <div class="flex flex-col gap-3">
+                      <p class="text-sm font-bold">{{ t('nav.groups') }}</p>
+                      <ul v-if="user.groups.length" class="flex flex-col divide-y divide-ink/10">
+                        <li v-for="g in user.groups" :key="g.id" class="flex items-center gap-3 py-2 first:pt-0 last:pb-0">
+                          <span class="flex min-w-0 flex-1 flex-col">
+                            <Link :as="RouterLink" :to="`/organisations/${orgId}/groups/${g.id}`" class="truncate text-sm">{{ g.name }}</Link>
+                            <span class="text-xs text-ink/65">
+                              {{ g.permissions.length ? t('userDetail.gives', g.permissions.length) : t('userDetail.appAccessOnly') }}
+                            </span>
+                          </span>
+                          <Button
+                            v-if="mayChange(allGroups.find((x) => x.id === g.id) ?? g)"
+                            size="sm"
+                            variant="ghost"
+                            :status="groupBusy === g.id ? 'loading' : 'idle'"
+                            @click="removeFromGroup(g)"
+                          >
+                            {{ t('common.remove') }}<span class="sr-only"> {{ t('userDetail.fromGroup', { name: g.name }) }}</span>
+                          </Button>
+                        </li>
+                      </ul>
+                      <p v-else class="text-sm text-ink/65">{{ t('userDetail.noGroups') }}</p>
+                      <div v-if="groupOptions.length" class="flex items-start gap-2">
+                        <Select v-model="groupChoice" :label="t('userDetail.addToGroup')" :options="groupOptions" :placeholder="t('userDetail.chooseGroup')" class="flex-1" />
+                        <Button
+                          class="mt-6.5 shrink-0"
+                          :disabled="!groupChoice"
+                          :status="groupBusy === 'add' ? 'loading' : 'idle'"
+                          :loading-text="t('addUser.adding')"
+                          @click="addToGroup"
+                        >
+                          <template #leading><Plus /></template>
+                          {{ t('common.add') }}
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                </Card>
+
+                <Card v-if="!isMe && can('users.status')" :title="t('userDetail.access')" :description="user.status === 'active' ? t('userDetail.disablingSignsOut') : t('userDetail.cantSignIn')">
+                  <div>
+                    <Button :variant="user.status === 'active' ? 'danger' : 'primary'" :status="toggling ? 'loading' : 'idle'" @click="toggle">
+                      {{ user.status === 'active' ? t('userDetail.disableUser') : t('userDetail.enableUser') }}
+                    </Button>
+                  </div>
+                </Card>
+
+                <RecentActivity v-if="org?.permissions?.includes('reports.view')" :org-id="orgId" :user-id="userId" />
+                <MoveAccountCard v-if="iAmGlobalAdmin && !isMe && !user.support && !user.platformAdmin" :org-id="orgId" :user="user" />
+                <DeleteUserCard v-if="!isMe && can('users.delete')" :org-id="orgId" :user="user" />
+            </div>
+          </template>
+          <template #licences>
+            <div class="flex flex-col gap-6">
+                <LicencesCard
+                  v-if="!user.support"
+                  v-model="user.licences"
+                  :org-id="orgId"
+                  :user-id="userId"
+                  :name="user.name"
+                  :can-edit="can('users.licences')"
+                  :sources="user.licenceSources"
+                  @saved="reload"
+                />
+              <UserAppsCard :org-id="orgId" :user-id="userId" :name="user.name" />
+            </div>
+          </template>
+        </Tabs>
+      </PageSection>
     </template>
 
-    <Slideover v-model:open="editing" :title="t('userDetail.editUser')" initial-focus="auto">
+    <Slideover :unsaved-changes="editUnsaved" v-model:open="editing" :title="t('userDetail.editUser')" initial-focus="auto">
       <template #body>
         <form v-if="user" class="flex flex-col gap-6" novalidate @submit.prevent="save">
           <div class="flex flex-col gap-3">
@@ -587,6 +605,7 @@ async function toggle() {
     />
 
     <Slideover
+      :unsaved-changes="resetUnsaved && !resetResult"
       v-model:open="resetting"
       :title="user ? t('userDetail.resetNamed', { name: user.name }) : t('users.resetPassword')"
       :description="resetResult ? t('userDetail.resetDone') : t('userDetail.resetDescription')"

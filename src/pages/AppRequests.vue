@@ -14,12 +14,14 @@ import {
   Select,
   Slideover,
   useNotifications,
+  PageSection,
 } from '@thekestongroup/ui'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { api, type AppInfo, type AppRequest } from '../lib/api'
 import { refreshRequestCount } from '../lib/requests'
+import { useUnsaved } from '../lib/unsaved'
 
 const { t } = useI18n()
 const { notify } = useNotifications()
@@ -126,107 +128,116 @@ async function decline() {
     await load()
   }
 }
+
+// Closing with changes asks first.
+const unsaved = useUnsaved(declineOpen, () => message.value)
 </script>
 
 <template>
-  <div class="flex max-w-4xl flex-col gap-3 p-4 sm:p-6">
-    <PageHeader :title="t('appRequests.title')" :description="t('appRequests.description')" />
+  <div>
+    <PageSection padding="sm" width="wide" as="div">
+      <PageHeader :title="t('appRequests.title')" :description="t('appRequests.description')" />
+    </PageSection>
 
-    <Card>
-      <div class="grid gap-3 sm:grid-cols-3">
-        <Input v-model="q" :label="t('appRequests.search')" type="search" />
-        <Select v-model="status" :label="t('appRequests.status')" :options="statusOptions" :placeholder="t('appRequests.anyStatus')" multiple />
-        <Select v-model="app" :label="t('appRequests.app')" :options="appOptions" :placeholder="t('appRequests.anyApp')" multiple />
-      </div>
-    </Card>
-
-    <AsyncState card :error="error" :error-title="t('appRequests.couldntLoad')" :loading="!requests" :loading-label="t('common.loading')">
-      <template v-if="!(!requests)">
-        <div v-if="pending.length" class="flex flex-wrap items-center gap-3">
-          <Checkbox :model-value="allSelected" :label="t('appRequests.selectAll')" @update:model-value="toggleAll($event === true)" />
-          <template v-if="selected.length">
-            <span class="text-sm text-ink/65" aria-live="polite">{{ t('appRequests.selected', { count: selected.length }) }}</span>
-            <Button size="sm" :status="busy === 'approve' ? 'loading' : 'idle'" :loading-text="t('appRequests.deciding')" @click="approve(selected)">
-              {{ t('appRequests.approveSelected') }}
-            </Button>
-            <Button size="sm" variant="danger" @click="startDecline(selected)">{{ t('appRequests.declineSelected') }}</Button>
-          </template>
+    <PageSection padding="sm" width="wide" as="div">
+      <Card>
+        <div class="grid gap-3 sm:grid-cols-3">
+          <Input v-model="q" :label="t('appRequests.search')" type="search" />
+          <Select v-model="status" :label="t('appRequests.status')" :options="statusOptions" :placeholder="t('appRequests.anyStatus')" multiple />
+          <Select v-model="app" :label="t('appRequests.app')" :options="appOptions" :placeholder="t('appRequests.anyApp')" multiple />
         </div>
+      </Card>
+    </PageSection>
 
-        <Card v-for="r in requests" :key="r.id">
-          <div class="flex flex-col gap-3">
-            <div class="flex items-start gap-3">
-              <Checkbox
-                v-if="r.status === 'pending'"
-                :model-value="selected.includes(r.id)"
-                :label="t('appRequests.selectRequest', { name: r.userName, app: r.appName })"
-                hide-label
-                @update:model-value="toggle(r.id, $event as boolean)"
-              />
-              <div class="flex min-w-0 flex-1 flex-col gap-1">
-                <div class="flex flex-wrap items-center gap-2">
-                  <h2 class="text-base font-bold">{{ r.userName }} → {{ r.appName }}</h2>
-                  <Badge size="sm" :color="color[r.status]">{{ t(`appRequests.statuses.${r.status}`) }}</Badge>
+    <PageSection padding="sm" width="wide" as="div">
+      <AsyncState card :error="error" :error-title="t('appRequests.couldntLoad')" :loading="!requests" :loading-label="t('common.loading')">
+        <template v-if="!(!requests)">
+          <div v-if="pending.length" class="flex flex-wrap items-center gap-3">
+            <Checkbox :model-value="allSelected" :label="t('appRequests.selectAll')" @update:model-value="toggleAll($event === true)" />
+            <template v-if="selected.length">
+              <span class="text-sm text-ink/65" aria-live="polite">{{ t('appRequests.selected', { count: selected.length }) }}</span>
+              <Button size="sm" :status="busy === 'approve' ? 'loading' : 'idle'" :loading-text="t('appRequests.deciding')" @click="approve(selected)">
+                {{ t('appRequests.approveSelected') }}
+              </Button>
+              <Button size="sm" variant="danger" @click="startDecline(selected)">{{ t('appRequests.declineSelected') }}</Button>
+            </template>
+          </div>
+
+          <Card v-for="r in requests" :key="r.id">
+            <div class="flex flex-col gap-3">
+              <div class="flex items-start gap-3">
+                <Checkbox
+                  v-if="r.status === 'pending'"
+                  :model-value="selected.includes(r.id)"
+                  :label="t('appRequests.selectRequest', { name: r.userName, app: r.appName })"
+                  hide-label
+                  @update:model-value="toggle(r.id, $event as boolean)"
+                />
+                <div class="flex min-w-0 flex-1 flex-col gap-1">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <h2 class="text-base font-bold">{{ r.userName }} → {{ r.appName }}</h2>
+                    <Badge size="sm" :color="color[r.status]">{{ t(`appRequests.statuses.${r.status}`) }}</Badge>
+                  </div>
+                  <span class="text-sm text-ink/65">{{ r.userEmail }} · {{ t('appRequests.asked', { date: formatDate(r.createdAt) }) }}</span>
+                  <p class="text-sm"><span class="font-bold">{{ t('appRequests.reason') }}:</span> {{ r.reason }}</p>
                 </div>
-                <span class="text-sm text-ink/65">{{ r.userEmail }} · {{ t('appRequests.asked', { date: formatDate(r.createdAt) }) }}</span>
-                <p class="text-sm"><span class="font-bold">{{ t('appRequests.reason') }}:</span> {{ r.reason }}</p>
+              </div>
+
+              <div v-if="r.status === 'pending' && r.plan" class="rounded bg-ink/5 p-3 text-sm">
+                <template v-if="r.plan.alreadyAccess">{{ t('appRequests.alreadyAccess', { name: r.userName, app: r.appName }) }}</template>
+                <template v-else>
+                  <span class="font-bold">{{ t('appRequests.willDo') }}</span>
+                  <ul class="ml-5 list-disc">
+                    <li v-if="r.plan.addToRule">{{ t('appRequests.willAddToRule', { name: r.userName, app: r.appName }) }}</li>
+                    <li v-if="r.plan.assignLicence">
+                      {{ t('appRequests.willAssignLicence', { name: r.userName, app: r.appName }) }} ({{
+                        r.plan.seatsLeft === null ? t('appRequests.unlimitedSeats') : t('appRequests.seatsLeft', { count: r.plan.seatsLeft }, r.plan.seatsLeft)
+                      }})
+                    </li>
+                  </ul>
+                  <p v-if="r.plan.noSeats" class="mt-1 text-red-fg" role="alert">{{ t('appRequests.noSeatsLeft', { app: r.appName }) }}</p>
+                </template>
+              </div>
+              <div v-else-if="r.status === 'approved' && (r.addedToRule || r.licenceAssigned)" class="text-sm text-ink/65">
+                {{ t('appRequests.did') }}
+                <template v-if="r.addedToRule">{{ t('appRequests.didAddToRule') }}. </template>
+                <template v-if="r.licenceAssigned">{{ t('appRequests.didAssignLicence') }}.</template>
+              </div>
+              <p v-if="r.status !== 'pending'" class="text-sm text-ink/65">
+                {{ t('appRequests.decidedBy', { status: t(`appRequests.statuses.${r.status}`), date: r.decidedAt ? formatDate(r.decidedAt) : '', name: r.decidedByName }) }}
+                <template v-if="r.decisionMessage"> · {{ t('appRequests.message', { message: r.decisionMessage }) }}</template>
+              </p>
+
+              <div v-if="r.status === 'pending'" class="flex gap-2">
+                <Button size="sm" :disabled="r.plan?.noSeats" :status="busy === 'approve' ? 'loading' : 'idle'" @click="approve([r.id])">
+                  {{ t('appRequests.approve') }}<span class="sr-only"> {{ t('appRequests.approveFor', { name: r.userName, app: r.appName }) }}</span>
+                </Button>
+                <Button size="sm" variant="basic" @click="startDecline([r.id])">
+                  {{ t('appRequests.decline') }}<span class="sr-only"> {{ t('appRequests.declineFor', { name: r.userName, app: r.appName }) }}</span>
+                </Button>
               </div>
             </div>
+          </Card>
 
-            <div v-if="r.status === 'pending' && r.plan" class="rounded bg-ink/5 p-3 text-sm">
-              <template v-if="r.plan.alreadyAccess">{{ t('appRequests.alreadyAccess', { name: r.userName, app: r.appName }) }}</template>
-              <template v-else>
-                <span class="font-bold">{{ t('appRequests.willDo') }}</span>
-                <ul class="ml-5 list-disc">
-                  <li v-if="r.plan.addToRule">{{ t('appRequests.willAddToRule', { name: r.userName, app: r.appName }) }}</li>
-                  <li v-if="r.plan.assignLicence">
-                    {{ t('appRequests.willAssignLicence', { name: r.userName, app: r.appName }) }} ({{
-                      r.plan.seatsLeft === null ? t('appRequests.unlimitedSeats') : t('appRequests.seatsLeft', { count: r.plan.seatsLeft }, r.plan.seatsLeft)
-                    }})
-                  </li>
-                </ul>
-                <p v-if="r.plan.noSeats" class="mt-1 text-red-fg" role="alert">{{ t('appRequests.noSeatsLeft', { app: r.appName }) }}</p>
-              </template>
-            </div>
-            <div v-else-if="r.status === 'approved' && (r.addedToRule || r.licenceAssigned)" class="text-sm text-ink/65">
-              {{ t('appRequests.did') }}
-              <template v-if="r.addedToRule">{{ t('appRequests.didAddToRule') }}. </template>
-              <template v-if="r.licenceAssigned">{{ t('appRequests.didAssignLicence') }}.</template>
-            </div>
-            <p v-if="r.status !== 'pending'" class="text-sm text-ink/65">
-              {{ t('appRequests.decidedBy', { status: t(`appRequests.statuses.${r.status}`), date: r.decidedAt ? formatDate(r.decidedAt) : '', name: r.decidedByName }) }}
-              <template v-if="r.decisionMessage"> · {{ t('appRequests.message', { message: r.decisionMessage }) }}</template>
-            </p>
+          <Card v-if="!requests.length">
+            <EmptyState :icon="Inbox" :title="q || app.length ? t('appRequests.noMatch') : t('appRequests.none')" :description="q || app.length ? t('appRequests.noMatchDescription') : t('appRequests.noneDescription')" />
+          </Card>
+        </template>
+      </AsyncState>
+    </PageSection>
 
-            <div v-if="r.status === 'pending'" class="flex gap-2">
-              <Button size="sm" :disabled="r.plan?.noSeats" :status="busy === 'approve' ? 'loading' : 'idle'" @click="approve([r.id])">
-                {{ t('appRequests.approve') }}<span class="sr-only"> {{ t('appRequests.approveFor', { name: r.userName, app: r.appName }) }}</span>
-              </Button>
-              <Button size="sm" variant="basic" @click="startDecline([r.id])">
-                {{ t('appRequests.decline') }}<span class="sr-only"> {{ t('appRequests.declineFor', { name: r.userName, app: r.appName }) }}</span>
-              </Button>
-            </div>
-          </div>
-        </Card>
-
-        <Card v-if="!requests.length">
-          <EmptyState :icon="Inbox" :title="q || app.length ? t('appRequests.noMatch') : t('appRequests.none')" :description="q || app.length ? t('appRequests.noMatchDescription') : t('appRequests.noneDescription')" />
-        </Card>
-      </template>
-    </AsyncState>
-
-    <Slideover v-model:open="declineOpen" :title="t('appRequests.declineTitle', { count: declining.length }, declining.length)">
+    <Slideover :unsaved-changes="unsaved" v-model:open="declineOpen" :title="t('appRequests.declineTitle', { count: declining.length }, declining.length)">
       <template #body>
         <div class="flex flex-col gap-4">
           <p class="text-sm">{{ t('appRequests.declineIntro') }}</p>
           <InputTextArea v-model="message" :label="t('appRequests.messageLabel')" :helper="t('appRequests.messageHelper')" :maxlength="500" />
         </div>
       </template>
-      <template #footer>
+      <template #footer="{ close }">
+        <Button @click="close">{{ t('appRequests.cancel') }}</Button>
         <Button variant="danger" :status="busy === 'decline' ? 'loading' : 'idle'" :loading-text="t('appRequests.deciding')" @click="decline">
           {{ t('appRequests.confirmDecline') }}
         </Button>
-        <Button variant="basic" @click="declineOpen = false">{{ t('appRequests.cancel') }}</Button>
       </template>
     </Slideover>
   </div>

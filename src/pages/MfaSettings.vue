@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ShieldCheck, TriangleAlert } from '@lucide/vue'
-import { Card, EmptyState, PageHeader, Spinner, Switch, type SwitchProps, useNotifications } from '@thekestongroup/ui'
+import { Card, EmptyState, PageHeader, Spinner, Switch, type SwitchProps, useNotifications, PageSection } from '@thekestongroup/ui'
 import { onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import MfaModeSettings from '../components/MfaModeSettings.vue'
@@ -48,40 +48,54 @@ async function setEveryoneElse(required: boolean) {
 </script>
 
 <template>
-  <div class="flex max-w-4xl flex-col gap-6 p-4 sm:p-6">
-    <PageHeader
-      :title="t('mfa.title')"
-      :description="t('mfa.description')"
-      :breadcrumb="[{ label: t('nav.security'), icon: ShieldCheck }, { label: t('mfa.title') }]"
-    />
+  <div>
+    <PageSection padding="sm" width="narrow" as="div">
+      <PageHeader
+        :title="t('mfa.title')"
+        :description="t('mfa.description')"
+        :breadcrumb="[{ label: t('nav.security'), icon: ShieldCheck }, { label: t('mfa.title') }]"
+      />
+    </PageSection>
 
-    <Card v-if="error">
-      <EmptyState :icon="TriangleAlert" :title="t('mfa.couldntLoad')" :description="error" />
-    </Card>
-    <div v-else-if="!policy || !options" class="flex justify-center py-12"><Spinner :label="t('common.loading')" /></div>
+    <PageSection v-if="error" padding="sm" width="narrow" as="div">
+      <Card>
+        <EmptyState :icon="TriangleAlert" :title="t('mfa.couldntLoad')" :description="error" />
+      </Card>
+    </PageSection>
+    <PageSection v-else-if="!policy || !options" padding="sm" width="narrow" as="div">
+      <div class="flex justify-center py-12"><Spinner :label="t('common.loading')" /></div>
+    </PageSection>
     <template v-else>
-      <MfaModeSettings v-model:policy="policy" :org-id="orgId" />
+      <PageSection padding="sm" width="narrow" as="div">
+        <MfaModeSettings v-model:policy="policy" :org-id="orgId" />
+      </PageSection>
 
       <template v-if="policy.mode === 'custom'">
-        <MfaRulesCard :org-id="orgId" :options="options" />
-        <Card :title="t('mfa.everyoneElse.title')" :description="t('mfa.everyoneElse.description')">
-          <Switch
-            :model-value="policy.required"
-            :label="t('mfa.everyoneElse.label')"
-            :description="t('mfa.everyoneElse.switchDescription')"
-            :status="saving.status"
-            :status-text="saving.text"
-            @update:model-value="setEveryoneElse"
-          />
-        </Card>
+        <PageSection padding="sm" width="narrow" as="div">
+          <MfaRulesCard :org-id="orgId" :options="options" />
+        </PageSection>
+        <PageSection padding="sm" width="narrow" as="div">
+          <Card :title="t('mfa.everyoneElse.title')" :description="t('mfa.everyoneElse.description')">
+            <Switch
+              :model-value="policy.required"
+              :label="t('mfa.everyoneElse.label')"
+              :description="t('mfa.everyoneElse.switchDescription')"
+              :status="saving.status"
+              :status-text="saving.text"
+              @update:model-value="setEveryoneElse"
+            />
+          </Card>
+        </PageSection>
       </template>
-      <Card v-else :title="t('mfa.rules.title')">
-        <I18nT keypath="mfa.rulesNotInUse" tag="p" scope="global" class="text-sm">
-          <template #mode>
-            <span class="font-bold">{{ t(policy.mode === 'off' ? 'mfa.mode.off.label' : 'mfa.requiredForEveryone') }}</span>
-          </template>
-        </I18nT>
-      </Card>
+      <PageSection v-else padding="sm" width="narrow" as="div">
+        <Card :title="t('mfa.rules.title')">
+          <I18nT keypath="mfa.rulesNotInUse" tag="p" scope="global" class="text-sm">
+            <template #mode>
+              <span class="font-bold">{{ t(policy.mode === 'off' ? 'mfa.mode.off.label' : 'mfa.requiredForEveryone') }}</span>
+            </template>
+          </I18nT>
+        </Card>
+      </PageSection>
     </template>
   </div>
 </template>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Breadcrumb, Card, PageHeader } from '@thekestongroup/ui'
+import { Card, PageHeader, PageSection } from '@thekestongroup/ui'
 import { computed } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -26,11 +26,14 @@ async function save(body: KestonAppChanges) {
 </script>
 
 <template>
-  <div class="flex max-w-3xl flex-col gap-6 p-4 sm:p-6">
-    <Breadcrumb :items="trail" :link-component="RouterLink" />
-    <PageHeader :title="t('apps.newKeston.title')" :description="t('apps.newKeston.description')" />
-    <Card>
-      <KestonAppForm :submit-label="t('apps.newKeston.submit')" :save="save" />
-    </Card>
+  <div>
+    <PageSection padding="sm" width="narrow" as="div">
+      <PageHeader :breadcrumb="trail" :link-component="RouterLink" :title="t('apps.newKeston.title')" :description="t('apps.newKeston.description')" />
+    </PageSection>
+    <PageSection padding="sm" width="narrow" as="div">
+      <Card>
+        <KestonAppForm :submit-label="t('apps.newKeston.submit')" :save="save" />
+      </Card>
+    </PageSection>
   </div>
 </template>

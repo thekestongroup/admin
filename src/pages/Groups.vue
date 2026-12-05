@@ -11,6 +11,7 @@ import {
   Table,
   type TableColumn,
   type TableSort,
+  PageSection,
 } from '@thekestongroup/ui'
 import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
@@ -160,10 +161,12 @@ const columns = computed<TableColumn<Group>[]>(() => [
 </script>
 
 <template>
-  <div class="flex max-w-4xl flex-col gap-3 p-4 sm:p-6">
-    <PageHeader :title="t('groups.title')" :description="t('groups.description')" :toolbar="toolbar">
-      <template v-if="bulk?.count" #toolbar-start>{{ bulk.count }}</template>
-    </PageHeader>
+  <div>
+    <PageSection padding="sm" width="full" as="div">
+      <PageHeader :title="t('groups.title')" :description="t('groups.description')" :toolbar="toolbar">
+        <template v-if="bulk?.count" #toolbar-start>{{ bulk.count }}</template>
+      </PageHeader>
+    </PageSection>
     <GroupBulkActions
       v-if="!loadError"
       ref="bulk"
@@ -176,71 +179,76 @@ const columns = computed<TableColumn<Group>[]>(() => [
       @done="bulkDone"
     />
 
-    <FilterCard
-      v-if="showFilters && !loadError"
-      :q="filters.q as string | undefined"
-      :sort="filters.sort as string | undefined"
-      :dir="filters.dir as string | undefined"
-      :active="filterCount"
-      :sort-options="sortOptions"
-      :search-label="t('groups.search')"
-      @update:q="list.set({ q: $event })"
-      @update:sort="list.set({ sort: $event })"
-      @update:dir="list.set({ dir: $event === 'asc' ? undefined : $event })"
-      @clear="list.clear(); list.set({ q: undefined })"
-    >
-      <Select :model-value="members.op" :label="t('groups.columns.users')" :options="memberOps" @update:model-value="setMembers(String($event), members.n)" />
-      <InputNumber
-        v-if="members.op !== ALL"
-        :model-value="members.n"
-        :label="t('groups.memberNumber')"
-        :min="0"
-        @update:model-value="setMembers(members.op, $event)"
-      />
-      <Select
-        :model-value="(filters.permissions as string | undefined) ?? ALL"
-        :label="t('groups.columns.permissions')"
-        :options="permissionOptions"
-        @update:model-value="list.set({ permissions: $event === ALL ? undefined : String($event) })"
-      />
-    </FilterCard>
-
-    <Card v-if="loadError">
-      <EmptyState :icon="TriangleAlert" :title="t('groups.couldntLoad')" :description="loadError" />
-    </Card>
-    <Card v-else padding="none">
-      <Table
-        :columns="columns"
-        :rows="groups"
-        row-key="id"
-        :loading="loading"
-        :caption="t('groups.title')"
-        :row-link="(row: Group) => `/organisations/${orgId}/groups/${row.id}`"
-        :link-component="RouterLink"
-        :selectable="canManage"
-        :row-label="(row: Group) => t('groups.select', { name: row.name })"
-        v-model:selected="selected"
-        manual-sort
-        :sort="tableSort"
-        @update:sort="setTableSort"
+    <PageSection v-if="showFilters && !loadError" padding="sm" width="full" as="div">
+      <FilterCard
+        :q="filters.q as string | undefined"
+        :sort="filters.sort as string | undefined"
+        :dir="filters.dir as string | undefined"
+        :active="filterCount"
+        :sort-options="sortOptions"
+        :search-label="t('groups.search')"
+        @update:q="list.set({ q: $event })"
+        @update:sort="list.set({ sort: $event })"
+        @update:dir="list.set({ dir: $event === 'asc' ? undefined : $event })"
+        @clear="list.clear(); list.set({ q: undefined })"
       >
-        <template #cell-permissions="{ row }">
-          <Badge v-if="(row as Group).permissions.length" color="primary" size="sm">
-            {{ t('groups.permissionCount', (row as Group).permissions.length) }}
-          </Badge>
-          <span v-else class="text-ink/65">{{ t('common.none') }}</span>
-        </template>
-        <template #empty>
-          <EmptyState
-            size="sm"
-            :icon="UsersRound"
-            :title="filtered ? t('groups.noMatch') : t('groups.none')"
-            :description="filtered ? t('groups.noMatchDescription') : t('groups.noneDescription')"
-            class="p-0"
-          />
-        </template>
-      </Table>
-    </Card>
+        <Select :model-value="members.op" :label="t('groups.columns.users')" :options="memberOps" @update:model-value="setMembers(String($event), members.n)" />
+        <InputNumber
+          v-if="members.op !== ALL"
+          :model-value="members.n"
+          :label="t('groups.memberNumber')"
+          :min="0"
+          @update:model-value="setMembers(members.op, $event)"
+        />
+        <Select
+          :model-value="(filters.permissions as string | undefined) ?? ALL"
+          :label="t('groups.columns.permissions')"
+          :options="permissionOptions"
+          @update:model-value="list.set({ permissions: $event === ALL ? undefined : String($event) })"
+        />
+      </FilterCard>
+    </PageSection>
+
+    <PageSection v-if="loadError" padding="sm" width="full" as="div">
+      <Card>
+        <EmptyState :icon="TriangleAlert" :title="t('groups.couldntLoad')" :description="loadError" />
+      </Card>
+    </PageSection>
+    <PageSection v-else padding="sm" width="full" as="div">
+      <Card padding="none">
+        <Table
+          :columns="columns"
+          :rows="groups"
+          row-key="id"
+          :loading="loading"
+          :caption="t('groups.title')"
+          :row-link="(row: Group) => `/organisations/${orgId}/groups/${row.id}`"
+          :link-component="RouterLink"
+          :selectable="canManage"
+          :row-label="(row: Group) => t('groups.select', { name: row.name })"
+          v-model:selected="selected"
+          manual-sort
+          :sort="tableSort"
+          @update:sort="setTableSort"
+        >
+          <template #cell-permissions="{ row }">
+            <Badge v-if="(row as Group).permissions.length" color="primary" size="sm">
+              {{ t('groups.permissionCount', (row as Group).permissions.length) }}
+            </Badge>
+            <span v-else class="text-ink/65">{{ t('common.none') }}</span>
+          </template>
+          <template #empty>
+            <EmptyState
+              size="sm"
+              :icon="UsersRound"
+              :title="filtered ? t('groups.noMatch') : t('groups.none')"
+              :description="filtered ? t('groups.noMatchDescription') : t('groups.noneDescription')"
+              class="p-0"
+            />
+          </template>
+        </Table>
+      </Card>
+    </PageSection>
 
     <NewGroupSlideover v-model:open="creating" :org-id="orgId" />
   </div>

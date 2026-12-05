@@ -5,6 +5,7 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { ApiError, api, type AttributeValue, type ProfileChanges, type UserAttribute, type UserDetail } from '../lib/api'
+import { useUnsaved } from '../lib/unsaved'
 
 const { t } = useI18n()
 
@@ -96,6 +97,9 @@ async function save() {
     else notify({ type: 'error', title: t('profiles.couldntSave'), description: e instanceof Error ? e.message : String(e) })
   }
 }
+
+// Closing with changes asks first.
+const unsaved = useUnsaved(open, () => form)
 </script>
 
 <template>
@@ -130,7 +134,7 @@ async function save() {
     </div>
   </Card>
 
-  <Slideover v-model:open="open" :title="t('profiles.editTitle')" initial-focus="auto">
+  <Slideover :unsaved-changes="unsaved" v-model:open="open" :title="t('profiles.editTitle')" initial-focus="auto">
     <template #body>
       <form class="flex flex-col gap-4" novalidate @submit.prevent="save">
         <Input v-model="form.jobTitle" :label="t('profiles.fields.jobTitle')" :error-text="errors.jobTitle" />

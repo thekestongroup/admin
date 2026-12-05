@@ -16,6 +16,7 @@ import {
 import { computed, onMounted, ref } from 'vue'
 import { api, type AccessPass, type SignInState, type User } from '../lib/api'
 import { I18nT, useI18n } from 'vue-i18n'
+import { useUnsaved } from '../lib/unsaved'
 
 const { t } = useI18n()
 
@@ -142,6 +143,9 @@ async function revoke(p: AccessPass) {
     revoking.value = undefined
   }
 }
+
+// Closing with changes asks first.
+const unsaved = useUnsaved(issuing, () => form.value)
 </script>
 
 <template>
@@ -220,6 +224,7 @@ async function revoke(p: AccessPass) {
   </Card>
 
   <Slideover
+    :unsaved-changes="unsaved && !code"
     v-model:open="issuing"
     :title="code ? t('signInCard.giveTitle') : t('signInCard.issueTitle', { name: user.name })"
     :description="code ? t('signInCard.giveDescription') : t('signInCard.issueDescription')"

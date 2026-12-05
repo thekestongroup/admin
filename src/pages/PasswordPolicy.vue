@@ -17,6 +17,7 @@ import {
   UnsavedChangesBar,
   useNotifications,
   Collapsible,
+  PageSection,
 } from '@thekestongroup/ui'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { onBeforeRouteLeave, useRoute } from 'vue-router'
@@ -216,97 +217,105 @@ const outcome = computed(() => {
 </script>
 
 <template>
-  <div class="flex max-w-3xl flex-col gap-6 p-4 sm:p-6">
-    <PageHeader
-      :title="t('nav.passwordPolicy')"
-      :description="org ? t('passwordPolicy.description', { name: org.name }) : undefined"
-    />
+  <div>
+    <PageSection padding="sm" width="narrow" as="div">
+      <PageHeader
+        :title="t('nav.passwordPolicy')"
+        :description="org ? t('passwordPolicy.description', { name: org.name }) : undefined"
+      />
+    </PageSection>
 
-    <Card v-if="loadError">
-      <EmptyState :icon="TriangleAlert" :title="t('passwordPolicy.couldntLoad')" :description="loadError" />
-    </Card>
-    <div v-else-if="!loaded" class="flex justify-center py-12"><Spinner :label="t('common.loading')" /></div>
-    <template v-else>
-      <Card :title="t('passwordPolicy.title')" :description="t('passwordPolicy.intro')">
-        <div class="flex flex-col gap-6">
-          <!-- Keston's baseline: always applies. -->
-          <div class="flex items-start gap-2 text-sm text-ink/65">
-            <Lock class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-            <p>
-              <b class="text-ink">{{ t('passwordPolicy.baseline.title') }}</b>
-              {{ t('passwordPolicy.baseline.description', { count: baselineMin }) }}
-            </p>
-          </div>
-
-          <CardSelect v-model="selected" :label="t('passwordPolicy.preset.label')" :options="presetOptions" :columns="4" />
-
-          <!-- Customise rules -->
-          <Collapsible v-model:open="customOpen" divided>
-            <template #title>
-              {{ t('passwordPolicy.custom.title') }}
-              <span class="ml-auto min-w-0 truncate text-xs font-normal text-ink/65">{{ summary }}</span>
-            </template>
-              <div class="grid gap-4 sm:grid-cols-2">
-                <div class="flex flex-col gap-1 sm:col-span-2">
-                  <div class="flex min-h-6 items-center gap-2 text-sm">
-                    {{ t('passwordPolicy.rules.minLength') }}
-                    <ChangeIndicator v-if="changed.minLength" :from="saved.minLength" :to="effectiveMin" />
-                  </div>
-                  <InputNumber
-                    v-model="draft.minLength"
-                    :label="t('passwordPolicy.rules.minLength')"
-                    hide-label
-                    :min="baselineMin"
-                    :max="MAX_LENGTH"
-                    :helper="t('passwordPolicy.rules.atLeast', { count: baselineMin })"
-                  />
-                </div>
-                <div v-for="k in kinds" :key="k.key" class="flex flex-col gap-1">
-                  <div class="flex min-h-6 items-center gap-2 text-sm">
-                    {{ k.label }}
-                    <ChangeIndicator v-if="changed[k.key]" :from="saved[k.key]" :to="draft[k.key] || 0" />
-                  </div>
-                  <InputNumber v-model="draft[k.key]" :label="k.label" hide-label :helper="k.helper" :min="0" :max="MAX_COUNT" />
-                </div>
-              </div>
-              <p v-if="raised" role="status" class="text-sm text-ink/65">
-                {{ t('passwordPolicy.rules.addUp', { total }) }}
-              </p>
-          </Collapsible>
-
-          <!-- Banned phrases -->
-          <div class="flex flex-wrap items-start justify-between gap-3 border-t border-ink/10 pt-4">
-            <div class="flex min-w-0 flex-1 basis-64 flex-col gap-1">
-              <div class="flex flex-wrap items-center gap-2 text-sm">
-                {{ t('passwordPolicy.banned.title') }}
-                <ChangeIndicator v-if="changed.phrases" :from="savedPhraseCount" :to="phraseCount" :unit="phraseUnit(phraseCount)" />
-              </div>
-              <p class="text-xs text-ink/65">{{ t('passwordPolicy.banned.description') }}</p>
-              <p class="text-xs text-ink/65">{{ phraseCount ? t('passwordPolicy.banned.count', { count: phraseCount }, phraseCount) : t('passwordPolicy.banned.none') }}</p>
-            </div>
-            <Button @click="bannedOpen = true">{{ phraseCount ? t('passwordPolicy.banned.manage') : t('passwordPolicy.banned.add') }}</Button>
-          </div>
-
-          <!-- What people see, and try a password -->
-          <Collapsible v-model:open="previewOpen" :title="t('passwordPolicy.preview.title')" divided>
-              <Checklist :items="result.items" :aria-label="t('passwordPolicy.preview.checklist')" />
-              <InputPassword
-                v-model="attempt"
-                :label="t('passwordPolicy.preview.try')"
-                :helper="t('passwordPolicy.preview.tryHelper')"
-                autocomplete="off"
-                spellcheck="false"
-                autocapitalize="off"
-              />
-              <p
-                role="status"
-                :class="['text-sm', outcome.kind === 'ok' && 'font-bold text-green-fg', outcome.kind === 'no' && 'font-bold text-red-fg', outcome.kind === 'info' && 'text-ink/65']"
-              >
-                {{ outcome.text }}
-              </p>
-          </Collapsible>
-        </div>
+    <PageSection v-if="loadError" padding="sm" width="narrow" as="div">
+      <Card>
+        <EmptyState :icon="TriangleAlert" :title="t('passwordPolicy.couldntLoad')" :description="loadError" />
       </Card>
+    </PageSection>
+    <PageSection v-else-if="!loaded" padding="sm" width="narrow" as="div">
+      <div class="flex justify-center py-12"><Spinner :label="t('common.loading')" /></div>
+    </PageSection>
+    <template v-else>
+      <PageSection padding="sm" width="narrow" as="div">
+        <Card :title="t('passwordPolicy.title')" :description="t('passwordPolicy.intro')">
+          <div class="flex flex-col gap-6">
+            <!-- Keston's baseline: always applies. -->
+            <div class="flex items-start gap-2 text-sm text-ink/65">
+              <Lock class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+              <p>
+                <b class="text-ink">{{ t('passwordPolicy.baseline.title') }}</b>
+                {{ t('passwordPolicy.baseline.description', { count: baselineMin }) }}
+              </p>
+            </div>
+
+            <CardSelect v-model="selected" :label="t('passwordPolicy.preset.label')" :options="presetOptions" :columns="4" />
+
+            <!-- Customise rules -->
+            <Collapsible v-model:open="customOpen" divided>
+              <template #title>
+                {{ t('passwordPolicy.custom.title') }}
+                <span class="ml-auto min-w-0 truncate text-xs font-normal text-ink/65">{{ summary }}</span>
+              </template>
+                <div class="grid gap-4 sm:grid-cols-2">
+                  <div class="flex flex-col gap-1 sm:col-span-2">
+                    <div class="flex min-h-6 items-center gap-2 text-sm">
+                      {{ t('passwordPolicy.rules.minLength') }}
+                      <ChangeIndicator v-if="changed.minLength" :from="saved.minLength" :to="effectiveMin" />
+                    </div>
+                    <InputNumber
+                      v-model="draft.minLength"
+                      :label="t('passwordPolicy.rules.minLength')"
+                      hide-label
+                      :min="baselineMin"
+                      :max="MAX_LENGTH"
+                      :helper="t('passwordPolicy.rules.atLeast', { count: baselineMin })"
+                    />
+                  </div>
+                  <div v-for="k in kinds" :key="k.key" class="flex flex-col gap-1">
+                    <div class="flex min-h-6 items-center gap-2 text-sm">
+                      {{ k.label }}
+                      <ChangeIndicator v-if="changed[k.key]" :from="saved[k.key]" :to="draft[k.key] || 0" />
+                    </div>
+                    <InputNumber v-model="draft[k.key]" :label="k.label" hide-label :helper="k.helper" :min="0" :max="MAX_COUNT" />
+                  </div>
+                </div>
+                <p v-if="raised" role="status" class="text-sm text-ink/65">
+                  {{ t('passwordPolicy.rules.addUp', { total }) }}
+                </p>
+            </Collapsible>
+
+            <!-- Banned phrases -->
+            <div class="flex flex-wrap items-start justify-between gap-3 border-t border-ink/10 pt-4">
+              <div class="flex min-w-0 flex-1 basis-64 flex-col gap-1">
+                <div class="flex flex-wrap items-center gap-2 text-sm">
+                  {{ t('passwordPolicy.banned.title') }}
+                  <ChangeIndicator v-if="changed.phrases" :from="savedPhraseCount" :to="phraseCount" :unit="phraseUnit(phraseCount)" />
+                </div>
+                <p class="text-xs text-ink/65">{{ t('passwordPolicy.banned.description') }}</p>
+                <p class="text-xs text-ink/65">{{ phraseCount ? t('passwordPolicy.banned.count', { count: phraseCount }, phraseCount) : t('passwordPolicy.banned.none') }}</p>
+              </div>
+              <Button @click="bannedOpen = true">{{ phraseCount ? t('passwordPolicy.banned.manage') : t('passwordPolicy.banned.add') }}</Button>
+            </div>
+
+            <!-- What people see, and try a password -->
+            <Collapsible v-model:open="previewOpen" :title="t('passwordPolicy.preview.title')" divided>
+                <Checklist :items="result.items" :aria-label="t('passwordPolicy.preview.checklist')" />
+                <InputPassword
+                  v-model="attempt"
+                  :label="t('passwordPolicy.preview.try')"
+                  :helper="t('passwordPolicy.preview.tryHelper')"
+                  autocomplete="off"
+                  spellcheck="false"
+                  autocapitalize="off"
+                />
+                <p
+                  role="status"
+                  :class="['text-sm', outcome.kind === 'ok' && 'font-bold text-green-fg', outcome.kind === 'no' && 'font-bold text-red-fg', outcome.kind === 'info' && 'text-ink/65']"
+                >
+                  {{ outcome.text }}
+                </p>
+            </Collapsible>
+          </div>
+        </Card>
+      </PageSection>
 
       <!-- Banned phrases: one per line -->
       <Slideover
@@ -335,7 +344,9 @@ const outcome = computed(() => {
       </Slideover>
 
       <!-- Last in the page: it leaves a gap its own height, so nothing is covered. -->
-      <UnsavedChangesBar :open="dirty" :status="status" class="lg:left-64" @discard="discard" @save="save" />
+      <PageSection padding="sm" width="narrow" as="div">
+        <UnsavedChangesBar :open="dirty" :status="status" class="lg:left-64" @discard="discard" @save="save" />
+      </PageSection>
     </template>
   </div>
 </template>

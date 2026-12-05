@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ShieldCheck } from '@lucide/vue'
-import { AsyncState, Card, PageHeader, Switch, type SwitchProps, useNotifications } from '@thekestongroup/ui'
+import { AsyncState, Card, PageHeader, Switch, type SwitchProps, useNotifications, PageSection } from '@thekestongroup/ui'
 import { onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { api } from '../lib/api'
@@ -44,23 +44,27 @@ async function save(on: boolean) {
 </script>
 
 <template>
-  <div class="flex max-w-4xl flex-col gap-6 p-4 sm:p-6">
-    <PageHeader
-      :title="t('guestSettings.title')"
-      :description="t('guestSettings.description')"
-      :breadcrumb="[{ label: t('nav.security'), icon: ShieldCheck }, { label: t('guestSettings.title') }]"
-    />
-    <AsyncState card :error="error" :error-title="t('guestSettings.couldntLoad')" :loading="allow === undefined" :loading-label="t('common.loading')">
-      <Card v-if="!(allow === undefined)">
-        <Switch
-          :model-value="allow"
-          :label="t('guestSettings.allow')"
-          :description="t('guestSettings.allowDescription')"
-          :status="saving.status"
-          :status-text="saving.text"
-          @update:model-value="save"
-        />
-      </Card>
-    </AsyncState>
+  <div>
+    <PageSection padding="sm" width="narrow" as="div">
+      <PageHeader
+        :title="t('guestSettings.title')"
+        :description="t('guestSettings.description')"
+        :breadcrumb="[{ label: t('nav.security'), icon: ShieldCheck }, { label: t('guestSettings.title') }]"
+      />
+    </PageSection>
+    <PageSection padding="sm" width="narrow" as="div">
+      <AsyncState card :error="error" :error-title="t('guestSettings.couldntLoad')" :loading="allow === undefined" :loading-label="t('common.loading')">
+        <Card v-if="!(allow === undefined)">
+          <Switch
+            :model-value="allow"
+            :label="t('guestSettings.allow')"
+            :description="t('guestSettings.allowDescription')"
+            :status="saving.status"
+            :status-text="saving.text"
+            @update:model-value="save"
+          />
+        </Card>
+      </AsyncState>
+    </PageSection>
   </div>
 </template>
