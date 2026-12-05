@@ -1585,25 +1585,6 @@
     "secureScore": "Secure Score",
     "secureScoreDescription": "{done} of {total} recommendations done"
   },
-  "switcher": {
-    "switchOrganisation": "Switch organisation",
-    "currentOrganisation": "Organisation: {name}",
-    "title": "Your organisations",
-    "description": "Open Keston Admin for your own organisation, or one you're a guest in.",
-    "home": "Home",
-    "guest": "Guest",
-    "current": "Current",
-    "noAccess": "No admin access here",
-    "browseAll": "Browse all organisations",
-    "browseAllDescription": "Search every organisation on Keston.",
-    "leave": "Leave",
-    "leaveTitle": "Leave {name}?",
-    "leaveDescription": "You'll stop being a guest in {name}, and lose any access it gave you. Your own account isn't affected.",
-    "leaveConfirm": "Leave organisation",
-    "left": "You left {name}",
-    "couldntLeave": "Couldn't leave",
-    "couldntLoad": "Couldn't load your organisations"
-  },
   "guests": {
     "title": "Guests",
     "description": "People from other organisations who can work here. Their own organisation keeps their account, password and MFA; you choose their groups and admin roles here.",
