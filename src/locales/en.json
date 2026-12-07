@@ -58,7 +58,8 @@
     "securityDefaults": "Security defaults",
     "securityAlerts": "Alerts",
     "settingsGeneral": "General",
-    "userAttributes": "User attributes"
+    "userAttributes": "User attributes",
+    "personalAccounts": "Personal accounts"
   },
   "titles": {
     "billingLicences": "Licences",
@@ -89,7 +90,8 @@
     "messageCentre": "Message centre",
     "securityDefaults": "Security defaults",
     "securityAlerts": "Security alerts",
-    "userAttributes": "User attributes"
+    "userAttributes": "User attributes",
+    "personalAccounts": "Personal accounts"
   },
   "mfa": {
     "title": "MFA Settings",
@@ -2111,5 +2113,41 @@
     "columnType": "Type",
     "columnKey": "Key",
     "cancel": "Cancel"
+  },
+  "personalAccounts": {
+    "description": "People who created a Keston account themselves. Help them get back in, or disable an account.",
+    "search": "Search",
+    "searchPlaceholder": "Name or email",
+    "columns": {
+      "name": "Name",
+      "email": "Email",
+      "status": "Status",
+      "mfa": "MFA",
+      "created": "Created"
+    },
+    "active": "Active",
+    "disabled": "Disabled",
+    "mfaOn": "On",
+    "mfaOff": "Off",
+    "accountId": "Account ID",
+    "none": "No personal accounts yet",
+    "noneDescription": "They appear here when people create a Keston account.",
+    "noMatches": "No matching accounts",
+    "noMatchesDescription": "Try a different name or email.",
+    "couldntLoad": "Couldn’t load personal accounts",
+    "panelDescription": "A personal account. Check who you’re talking to before you change anything.",
+    "getBackIn": "Get them back in",
+    "access": "Access",
+    "resetTitle": "Reset {name}’s password?",
+    "resetDescription": "Keston ID makes up a new password, shown once. Give it to them: they’ll choose their own when they sign in. They’re signed out everywhere.",
+    "couldntReset": "Couldn’t reset the password",
+    "newPassword": "New password",
+    "newPasswordHelp": "Shown once. They’ll choose their own password when they sign in with it.",
+    "disable": "Disable account",
+    "disabling": "Disabling",
+    "disableTitle": "Disable {name}’s account?",
+    "disableDescription": "They can’t sign in to any Keston app until it’s enabled again.",
+    "enable": "Enable account",
+    "enabling": "Enabling"
   }
 }

@@ -166,6 +166,7 @@ export const router = createRouter({
         },
         { path: 'health', component: () => import('./pages/Health.vue'), meta: { title: 'titles.health' } },
         { path: 'message-centre', component: () => import('./pages/MessageCentre.vue'), meta: { title: 'titles.messageCentre' } },
+        { path: 'personal-accounts', component: () => import('./pages/PersonalAccounts.vue'), meta: { title: 'titles.personalAccounts' } },
         {
           path: 'organisations/:orgId/password-policy',
           component: () => import('./pages/PasswordPolicy.vue'),

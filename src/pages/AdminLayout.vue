@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Activity, AppWindow, BellRing, Globe, CreditCard, House, Inbox, KeyRound, LifeBuoy, ListChecks, Megaphone, ScrollText, Settings, ShieldCheck, Users, UsersRound } from '@lucide/vue'
+import { Activity, AppWindow, BellRing, Globe, CreditCard, House, Inbox, KeyRound, LifeBuoy, ListChecks, Megaphone, ScrollText, Settings, ShieldCheck, UserRound, Users, UsersRound } from '@lucide/vue'
 import {
   Alert,
   AppShell,
@@ -241,6 +241,10 @@ const nav = computed<SidebarSection[]>(() => {
         badge: unreadMessages.value || undefined,
         badgeColor: 'primary',
       },
+      // Personal accounts: Keston staff look after them.
+      ...(me.value?.platformAdmin
+        ? [{ label: t('nav.personalAccounts'), icon: UserRound, to: '/personal-accounts', active: active('/personal-accounts') }]
+        : []),
     ],
   })
   return sections
