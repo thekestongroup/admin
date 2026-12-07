@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Activity, AppWindow, BellRing, Globe, CreditCard, House, Inbox, KeyRound, LifeBuoy, ListChecks, Megaphone, ScrollText, Settings, ShieldCheck, UserRound, Users, UsersRound } from '@lucide/vue'
+import { Activity, AppWindow, BellRing, Globe, CreditCard, Gauge, House, Inbox, KeyRound, LifeBuoy, ListChecks, Megaphone, ScrollText, Settings, ShieldCheck, UserRound, Users, UsersRound } from '@lucide/vue'
 import {
   Alert,
   AppShell,
@@ -215,7 +215,7 @@ const nav = computed<SidebarSection[]>(() => {
         label: t('nav.security'),
         icon: ShieldCheck,
         children: [
-          { label: t('nav.securityDefaults'), icon: ListChecks, to: `${base}/security/defaults`, active: active(`${base}/security/defaults`) },
+          { label: t('nav.securityOverview'), icon: Gauge, to: `${base}/security/overview`, active: active(`${base}/security/overview`) },
           { label: t('nav.securityAlerts'), icon: BellRing, to: `${base}/security/alerts`, active: active(`${base}/security/alerts`) },
           { label: t('nav.mfaSettings'), icon: ShieldCheck, to: `${base}/security/mfa`, active: active(`${base}/security/mfa`) },
           { label: t('nav.guestSettings'), icon: Users, to: `${base}/security/guests`, active: active(`${base}/security/guests`) },

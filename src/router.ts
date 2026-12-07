@@ -143,16 +143,17 @@ export const router = createRouter({
           component: () => import('./pages/Logs.vue'),
           meta: { title: 'titles.logs' },
         },
-        { path: 'organisations/:orgId/security', redirect: (to) => `/organisations/${to.params.orgId}/security/mfa` },
+        { path: 'organisations/:orgId/security', redirect: (to) => `/organisations/${to.params.orgId}/security/overview` },
+        { path: 'organisations/:orgId/security/defaults', redirect: (to) => `/organisations/${to.params.orgId}/security/overview` },
         {
           path: 'organisations/:orgId/security/mfa',
           component: () => import('./pages/MfaSettings.vue'),
           meta: { title: 'titles.mfaSettings' },
         },
         {
-          path: 'organisations/:orgId/security/defaults',
-          component: () => import('./pages/SecurityDefaults.vue'),
-          meta: { title: 'titles.securityDefaults' },
+          path: 'organisations/:orgId/security/overview',
+          component: () => import('./pages/SecurityOverview.vue'),
+          meta: { title: 'titles.securityOverview' },
         },
         {
           path: 'organisations/:orgId/security/alerts',
