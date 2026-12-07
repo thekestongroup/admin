@@ -922,6 +922,8 @@ export const api = {
   organisation: (id: string) => request<Organisation>('GET', org(id)),
   summary: (id: string) => request<OrganisationSummary>('GET', `${org(id)}/summary`),
   platformSettings: () => request<PlatformSettings>('GET', '/platform-settings'),
+  /** The hidden organisation personal accounts belong to (Keston staff: Personal accounts). */
+  personalOrganisation: () => request<{ id: string }>('GET', '/personal-organisation'),
   savePlatformSettings: (settings: PlatformSettings) => request<PlatformSettings>('PUT', '/platform-settings', settings),
   /** Verify an organisation (platform admins). */
   verifyOrganisation: (id: string) => request<Organisation>('POST', `${org(id)}/verify`, {}),
