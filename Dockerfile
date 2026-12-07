@@ -4,17 +4,20 @@
 # ── 0. Development: the Vite dev server, for compose.dev.yaml ───────────────
 # Nothing is built into the image: the source is mounted, so edits show up in
 # the browser at once. See compose.dev.yaml.
-FROM node:24-alpine AS dev
+FROM node:26-alpine AS dev
 WORKDIR /app
-RUN corepack enable
+# Node no longer ships corepack. pnpm then switches itself to the version in
+# package.json's packageManager.
+RUN npm install --global pnpm
 EXPOSE 8080
 CMD ["sh", "-c", "pnpm install --frozen-lockfile=false && pnpm dev"]
 
 # ── 1. Build the app (Vue + Keston UI) ──────────────────────────────────────
-FROM node:24-alpine AS build
+FROM node:26-alpine AS build
 WORKDIR /app
-RUN corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+# Node no longer ships corepack: install the pnpm package.json asks for.
+RUN npm install --global "$(node -p 'require("./package.json").packageManager')"
 RUN pnpm install --frozen-lockfile
 COPY . .
 # The footer shows the build: pass the commit with --build-arg APP_BUILD=<sha>.
