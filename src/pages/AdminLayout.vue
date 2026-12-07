@@ -11,6 +11,7 @@ import {
   formatDateTime,
   Link,
   type Notifications,
+  type AppLauncherApp,
   type SidebarSection,
 } from '@thekestongroup/ui'
 import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
@@ -27,7 +28,7 @@ import {
   type PermissionId,
   type Prompts,
 } from '../lib/api'
-import { signOut, switchUser } from '../lib/auth'
+import { loginHintFor, signOut, switchUser } from '../lib/auth'
 import { pendingRequests, refreshRequestCount } from '../lib/requests'
 import { activeIncidents, loadHealth, loadMessages, unreadMessages } from '../lib/platform'
 import { I18nT, useI18n } from 'vue-i18n'
@@ -50,6 +51,19 @@ const footer = computed(() => ({ appName: t('layout.appName'), version: __APP_VE
 const route = useRoute()
 const router = useRouter()
 const me = ref<Me>()
+
+// The launcher: the apps this account can use (Keston ID decides). Just
+// Keston Admin until they load, or if they can't.
+const ownApp: AppLauncherApp = { id: 'admin', label: 'Keston Admin', href: '/', icon: 'admin' }
+const launcherApps = ref<AppLauncherApp[]>()
+async function loadLauncher() {
+  launcherApps.value = await api
+    .launcher()
+    .then((list) =>
+      list.map((a) => ({ id: a.id, label: a.label, href: a.href, icon: a.icon ?? (a.logoUrl ? { light: a.logoUrl } : undefined), signsIn: a.signsIn })),
+    )
+    .catch(() => undefined)
+}
 const error = ref<string>()
 
 // ── Notifications (support requests, lockout procedure…), from Keston ID ────
@@ -134,7 +148,7 @@ onMounted(async () => {
       me.value = undefined
       return
     }
-    await Promise.all([loadNotifications(), loadHealth(), loadMessages()])
+    await Promise.all([loadNotifications(), loadHealth(), loadMessages(), loadLauncher()])
     timer = setInterval(() => {
       loadNotifications()
       loadPrompts()
@@ -296,7 +310,7 @@ function accountSettings() {
     :user="user"
     :link-component="RouterLink"
     :footer="footer"
-    :launcher="{ current: 'admin' }"
+    :launcher="{ current: 'admin', apps: launcherApps ?? [ownApp], loginHint: me ? loginHintFor(me) : user?.email }"
     :user-actions="['account-settings', 'switch-account', 'log-out']"
     @account-settings="accountSettings"
     @switch-account="switchUser()"

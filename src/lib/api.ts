@@ -563,6 +563,18 @@ export interface GroupLicences {
   issues: LicenceIssue[]
 }
 
+/** One app in the launcher, as Keston ID lists it. */
+export interface LauncherApp {
+  id: string
+  label: string
+  href: string
+  /** A Keston app's built-in icon. */
+  icon?: string
+  /** Otherwise the app's own logo. */
+  logoUrl?: string
+  signsIn: boolean
+}
+
 export interface Me {
   user: User
   platformAdmin: boolean
@@ -871,6 +883,8 @@ export type SecurityAlert = {
 
 export const api = {
   me: () => request<Me>('GET', '/me'),
+  /** The apps for the header's launcher: the ones this account can use (Keston ID decides). */
+  launcher: () => request<LauncherApp[]>('GET', '/me/launcher'),
   passwordCheck: (password: string, opts: { organisationId?: string; username?: string } = {}) =>
     request<RuleResult[]>('POST', '/password-check', { password, ...opts }),
   domain: (domain: string) =>

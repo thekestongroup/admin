@@ -43,7 +43,26 @@ export async function currentUser(): Promise<User | null> {
 // ID and back.
 const SIGNED_OUT = 'keston-admin-signed-out'
 
-/** ?login_hint=email: the account to sign in as, e.g. from another Keston app's launcher. */
+/**
+ * Splits a login hint into the email and the organisation: "email", or
+ * "email|organisation id" when the account is using an organisation it's a
+ * guest in (Keston ID's launcher builds them).
+ */
+export function parseLoginHint(hint: string): { email: string; organisationId?: string } {
+  const i = hint.lastIndexOf('|')
+  const id = i >= 0 ? hint.slice(i + 1).trim() : ''
+  if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))
+    return { email: hint.slice(0, i).trim(), organisationId: id.toLowerCase() }
+  return { email: hint.trim() }
+}
+
+/** The login hint for the launcher: the account, and the organisation it's using if it's a guest there. */
+export function loginHintFor(me: { user: { email: string }; activeOrganisation?: { id: string; kind: string } }): string {
+  const org = me.activeOrganisation
+  return org?.kind === 'guest' ? `${me.user.email}|${org.id}` : me.user.email
+}
+
+/** ?login_hint=email (or email|organisation): the account to sign in as, e.g. from another Keston app's launcher. */
 export function loginHint(path = window.location.pathname + window.location.search): string | undefined {
   const hint = new URL(path, window.location.origin).searchParams.get('login_hint')?.trim()
   return hint || undefined
