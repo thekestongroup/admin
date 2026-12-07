@@ -2,7 +2,7 @@ import { nextTick } from 'vue'
 import { createRouter, createWebHistory } from 'vue-router'
 import { landingOrganisation, loadMe } from './lib/api'
 import { t } from './i18n'
-import { currentUser, loginHint, signIn, userManager, withoutLoginHint } from './lib/auth'
+import { currentUser, loginHint, parseLoginHint, signIn, userManager, withoutLoginHint } from './lib/auth'
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -178,6 +178,10 @@ export const router = createRouter({
   ],
 })
 
+// Set while signing in again for the organisation a login hint names, so
+// it's only tried once.
+const HINT_TRIED = 'keston-admin-hint-tried'
+
 // Everything but the callback needs signing in with Keston ID.
 router.beforeEach(async (to) => {
   if (to.meta.public) return
@@ -186,10 +190,25 @@ router.beforeEach(async (to) => {
   // app's launcher): sign in again as that one. Keston ID doesn't ask if it's
   // signed in there.
   const hint = loginHint(to.fullPath)
-  if (!user || (hint && hint.toLowerCase() !== String(user.profile.email ?? '').toLowerCase())) {
+  const wanted = hint ? parseLoginHint(hint) : undefined
+  if (!user || (wanted && wanted.email.toLowerCase() !== String(user.profile.email ?? '').toLowerCase())) {
     if (user) await userManager.removeUser()
     await signIn(to.fullPath)
     return false
+  }
+  // The right account, but another organisation (one it's a guest in, or
+  // back to its own): sign in again so Keston ID switches to it. Once only,
+  // in case it can't (they've left it).
+  if (wanted?.organisationId) {
+    const me = await loadMe().catch(() => undefined)
+    const tried = sessionStorage.getItem(HINT_TRIED) === hint
+    if (me && me.activeOrganisation.id !== wanted.organisationId && !tried) {
+      sessionStorage.setItem(HINT_TRIED, hint!)
+      await userManager.removeUser()
+      await signIn(to.fullPath)
+      return false
+    }
+    sessionStorage.removeItem(HINT_TRIED)
   }
   if (hint) return withoutLoginHint(to.fullPath)
 })
