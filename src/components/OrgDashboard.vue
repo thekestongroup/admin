@@ -123,7 +123,7 @@ const tiles = computed<Tile[]>(() => {
             value: `${security.value.score}%`,
             description: t('dashboard.secureScoreDescription', { done: security.value.done, total: security.value.total }),
             icon: Gauge,
-            to: { path: `${base.value}/security/defaults` },
+            to: { path: `${base.value}/security/overview` },
           } as Tile,
         ]
       : []),

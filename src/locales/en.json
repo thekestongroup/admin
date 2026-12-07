@@ -55,7 +55,7 @@
     "keston": "Keston",
     "health": "Service health",
     "messageCentre": "Message centre",
-    "securityDefaults": "Security defaults",
+    "securityOverview": "Security Overview",
     "securityAlerts": "Alerts",
     "settingsGeneral": "General",
     "userAttributes": "User attributes",
@@ -88,7 +88,7 @@
     "appRequests": "App requests",
     "health": "Service health",
     "messageCentre": "Message centre",
-    "securityDefaults": "Security defaults",
+    "securityOverview": "Security Overview",
     "securityAlerts": "Security alerts",
     "userAttributes": "User attributes",
     "personalAccounts": "Personal accounts"
@@ -1928,11 +1928,16 @@
     },
     "bell": "New message from Keston"
   },
-  "securityDefaults": {
-    "title": "Security defaults",
-    "description": "Recommended settings for keeping your organisation safe. Turn them on here, or follow the links for the ones you set up yourself.",
+  "securityOverview": {
+    "title": "Security Overview",
+    "description": "Your organisation's Secure Score and the recommended settings behind it. Turn them on here, or follow the links for the ones you set up yourself.",
     "score": "Secure Score",
     "scoreDescription": "{done} of {total} recommendations done",
+    "pointsEarned": "Points earned",
+    "pointsEarnedDescription": "Out of {total} points",
+    "toDo": "Still to do",
+    "toDoDescription": "Nothing left to do | 1 recommendation, worth {points} points | {count} recommendations, worth {points} points",
+    "recommendations": "Recommendations",
     "done": "Done",
     "notDone": "Not done",
     "points": "{count} points",
@@ -1941,11 +1946,11 @@
     "select": "Select {name}",
     "howToFix": "How to fix",
     "markReviewed": "Mark as reviewed",
-    "missing": "{count, plural, one {1 global admin still needs this.} other {# global admins still need this.}}",
-    "applied": "{count, plural, one {Turned on 1 setting} other {Turned on # settings}}",
-    "someFailed": "{count, plural, one {1 setting couldn't be turned on} other {# settings couldn't be turned on}}",
+    "missing": "{count} global admin still needs this. | {count} global admins still need this.",
+    "applied": "Turned on {count} setting | Turned on {count} settings",
+    "someFailed": "{count} setting couldn't be turned on | {count} settings couldn't be turned on",
     "couldntApply": "Couldn't turn on",
-    "couldntLoad": "Couldn't load security defaults",
+    "couldntLoad": "Couldn't load the Security Overview",
     "items": {
       "mfa_everyone": {
         "title": "Require MFA for everyone",
