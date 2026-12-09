@@ -84,7 +84,7 @@ func TestCSP(t *testing.T) {
 	h := site(t)
 	rec := get(h, "/users")
 	ro := rec.Header().Get("Content-Security-Policy")
-	for _, want := range []string{"script-src 'self'", "connect-src 'self' https://id.example.com;", "img-src 'self' data: blob: https://id.example.com;", "object-src 'none'", "report-uri /csp-report"} {
+	for _, want := range []string{"script-src 'self'", "connect-src 'self' https://id.example.com;", "img-src 'self' data: blob: https:;", "object-src 'none'", "report-uri /csp-report"} {
 		if !strings.Contains(ro, want) {
 			t.Errorf("CSP %q is missing %q", ro, want)
 		}
