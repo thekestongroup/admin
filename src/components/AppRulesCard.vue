@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowDown, ArrowUp, Pencil, Plus, Power, PowerOff, Trash2 } from '@lucide/vue'
+import { ArrowDown, ArrowUp, Pencil, Plus, ToggleLeft, ToggleRight, Trash2 } from '@lucide/vue'
 import {
   Badge,
   Button,
@@ -9,6 +9,7 @@ import {
   EmptyState,
   Menu,
   type MenuItem,
+  moveItem,
   Spinner,
   Table,
   type TableColumn,
@@ -24,8 +25,8 @@ const { t } = useI18n()
 /**
  * An app's access rules: tried from the top; the first turned-on rule whose
  * conditions all match gives the person's access to the app (Enabled,
- * Disabled or Forced); no match, the app's default. Rules can be changed,
- * moved, turned off and deleted from each row's menu.
+ * Disabled or Forced); no match, the app's default. Rules can be dragged
+ * into order, or changed, moved, disabled and deleted from each row's menu.
  */
 const props = defineProps<{ orgId: string; appId: string; options: AppRuleOptions }>()
 const emit = defineEmits<{ changed: [] }>()
@@ -68,15 +69,15 @@ const columns = computed<TableColumn<AppRule>[]>(() => [
   { key: 'actions', label: t('common.actions'), hideLabel: true, align: 'end' },
 ])
 
-function menu(r: AppRule, i: number): MenuItem[] {
+function menu(r: AppRule, i: number, moveTo: (to: number) => void): MenuItem[] {
   const last = (rules.value?.length ?? 0) - 1
   return [
     { label: t('common.change'), icon: Pencil, onSelect: () => edit(r) },
-    { label: t('apps.rules.moveUp'), icon: ArrowUp, disabled: i === 0, onSelect: () => move(i, -1) },
-    { label: t('apps.rules.moveDown'), icon: ArrowDown, disabled: i === last, onSelect: () => move(i, 1) },
+    { label: t('apps.rules.moveUp'), icon: ArrowUp, disabled: i === 0, onSelect: () => moveTo(i - 1) },
+    { label: t('apps.rules.moveDown'), icon: ArrowDown, disabled: i === last, onSelect: () => moveTo(i + 1) },
     r.enabled
-      ? { label: t('apps.rules.turnOff'), icon: PowerOff, onSelect: () => toggle(r) }
-      : { label: t('apps.rules.turnOn'), icon: Power, onSelect: () => toggle(r) },
+      ? { label: t('apps.rules.disable'), icon: ToggleLeft, onSelect: () => toggle(r) }
+      : { label: t('apps.rules.enable'), icon: ToggleRight, onSelect: () => toggle(r) },
     { label: t('common.delete'), icon: Trash2, onSelect: () => (deleting.value = r) },
   ]
 }
@@ -93,18 +94,22 @@ async function toggle(r: AppRule) {
   try {
     await api.saveAppRule(props.orgId, props.appId, { ...r, enabled: !r.enabled })
     await changed()
-    notify({ type: 'success', title: r.enabled ? t('apps.rules.turnedOff', { name: r.name }) : t('apps.rules.turnedOn', { name: r.name }) })
+    notify({ type: 'success', title: r.enabled ? t('apps.rules.disabled', { name: r.name }) : t('apps.rules.enabled', { name: r.name }) })
   } catch (e) {
     notify({ type: 'error', title: t('apps.rules.couldntChange'), description: message(e) })
   }
 }
 
-async function move(i: number, by: number) {
-  const ids = rules.value!.map((r) => r.id)
-  ;[ids[i], ids[i + by]] = [ids[i + by]!, ids[i]!]
+/** Dragged, or Move up / Move down: shown straight away, then saved. */
+async function reorder(from: number, to: number) {
+  const before = rules.value!
+  const moved = moveItem(before, from, to)
+  rules.value = moved
+  const ids = moved.map((r) => r.id)
   try {
     rules.value = await api.orderAppRules(props.orgId, props.appId, ids)
   } catch (e) {
+    rules.value = before
     notify({ type: 'error', title: t('apps.rules.couldntMove'), description: message(e) })
   }
 }
@@ -143,17 +148,17 @@ async function remove() {
     </template>
     <EmptyState v-if="error" size="sm" :title="t('apps.rules.couldntLoad')" :description="error" />
     <div v-else-if="!rules" class="flex justify-center py-6"><Spinner :label="t('common.loading')" /></div>
-    <Table v-else inset :columns="columns" :rows="rules" row-key="id" :caption="t('apps.rules.caption')">
-      <template #cell-name="{ row, index }">
-        <span class="text-ink/65">{{ index + 1 }}.</span> {{ row.name }}
-        <Badge v-if="!row.enabled" size="sm" class="ml-1">{{ t('apps.rules.turnedOffBadge') }}</Badge>
+    <Table v-else inset reorderable :columns="columns" :rows="rules" row-key="id" :caption="t('apps.rules.caption')" @reorder="reorder">
+      <template #cell-name="{ row }">
+        {{ row.name }}
+        <Badge v-if="!row.enabled" size="sm" class="ml-1">{{ t('apps.rules.disabledBadge') }}</Badge>
       </template>
       <template #cell-applies="{ row }">{{ appliesTo(row) }}</template>
       <template #cell-mode="{ row }">
         <Badge size="sm" :color="modeColor[row.mode as AppMode]">{{ t(`apps.mode.${row.mode}`) }}</Badge>
       </template>
-      <template #cell-actions="{ row, index }">
-        <Menu :items="menu(row, index)" :label="t('common.actionsFor', { name: row.name })" size="sm" />
+      <template #cell-actions="{ row, index, move }">
+        <Menu :items="menu(row, index, move)" :label="t('common.actionsFor', { name: row.name })" size="sm" />
       </template>
       <template #empty>
         <EmptyState size="sm" :title="t('apps.rules.none')" :description="t('apps.rules.noneDescription')" class="p-0" />

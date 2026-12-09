@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { AppWindow, Copy, Download, KeyRound, Settings, ShieldCheck, Trash2, TriangleAlert, Undo2 } from '@lucide/vue'
 import {
+  ActionList,
   Badge,
   Button,
   type ButtonStatus,
@@ -10,6 +11,7 @@ import {
   PageHeader,
   Select,
   type SelectProps,
+  SettingsRow,
   Spinner,
   SummaryList,
   Tabs,
@@ -19,6 +21,7 @@ import {
 import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import AppPolicySettings from '../components/AppPolicySettings.vue'
 import AppRulesCard from '../components/AppRulesCard.vue'
 import KestonAppForm from '../components/KestonAppForm.vue'
 import OwnAppForm from '../components/OwnAppForm.vue'
@@ -26,6 +29,7 @@ import {
   type AppInfo,
   type AppMode,
   type AppRuleOptions,
+  type AppSettingsState,
   api,
   type KestonApp,
   type KestonAppChanges,
@@ -34,6 +38,7 @@ import {
   type OwnAppChanges,
   ownApps,
 } from '../lib/api'
+import { localText } from '../lib/appSettings'
 
 const { t } = useI18n()
 
@@ -43,8 +48,10 @@ const { t } = useI18n()
  *     default state for it (Enabled, Disabled or Forced).
  *   - Access: ordered rules (users, groups, IP addresses) that override the
  *     default, like the MFA custom rules.
- *   - Settings: for the organisation's own apps, the SSO details to give the
- *     app, its secret and its settings; for a Keston-wide app a TKG Admin
+ *   - Settings: the policies and choices the app declares itself (Keston
+ *     Admin draws whatever it says: each policy has its own page,
+ *     ?policy=<key>); for the organisation's own apps, the SSO details to give
+ *     the app, its secret and its settings; for a Keston-wide app a TKG Admin
  *     manages, its sign-in details and settings, and retiring it.
  * Apps registered by Keston's deployment can't be changed here.
  */
@@ -65,7 +72,16 @@ const secret = ref<string | undefined>(history.state?.clientSecret)
 async function loadApp() {
   app.value = await api.app(orgId, appId)
 }
+/** What the app declares, and how the organisation set it. */
+const settings = ref<AppSettingsState>()
+const settingsError = ref<string>()
+const declared = computed(() => settings.value?.declared)
+const hasDeclared = computed(() => !!declared.value && (declared.value.policies.length > 0 || declared.value.choices.length > 0))
 onMounted(async () => {
+  api
+    .appSettings(orgId, appId)
+    .then((s) => (settings.value = s))
+    .catch((e) => (settingsError.value = message(e)))
   try {
     await loadApp()
     if (app.value!.own) own.value = (await ownApps.get(orgId, appId)).app
@@ -77,7 +93,7 @@ onMounted(async () => {
 
 // ── Tabs ─────────────────────────────────────────────────────────────────────
 
-const hasSettings = computed(() => !!own.value || !!keston.value)
+const hasSettings = computed(() => !!own.value || !!keston.value || hasDeclared.value)
 const tabs = computed(() => [
   { value: 'overview', label: t('apps.tabs.overview'), icon: AppWindow },
   { value: 'access', label: t('apps.tabs.access'), icon: ShieldCheck },
@@ -91,7 +107,48 @@ const tab = computed({
   set: (v: string | undefined) => router.replace({ query: { ...route.query, tab: v && v !== 'overview' ? v : undefined } }),
 })
 
-const trail = computed(() => [{ label: t('nav.apps'), to: `/organisations/${orgId}/apps` }, { label: app.value?.name ?? t('titles.app') }])
+/** A policy's own page: ?policy=<key>. */
+const openPolicy = computed(() => {
+  const key = route.query.policy
+  return typeof key === 'string' ? declared.value?.policies.find((p) => p.key === key) : undefined
+})
+const policyMissing = computed(() => typeof route.query.policy === 'string' && !!settings.value && !openPolicy.value)
+
+const trail = computed(() => {
+  const apps = { label: t('nav.apps'), to: `/organisations/${orgId}/apps` }
+  const name = app.value?.name ?? t('titles.app')
+  if (!openPolicy.value) return [apps, { label: name }]
+  return [apps, { label: name, to: { query: { tab: 'settings' } } }, { label: localText(openPolicy.value.title) }]
+})
+
+// ── Settings: the app's policies and choices ─────────────────────────────────
+
+const policyItems = computed(() =>
+  (declared.value?.policies ?? []).map((p) => {
+    const s = settings.value!.policies[p.key]
+    const def = p.default ? 'everyone' : 'nobody'
+    const mode = s?.mode || def
+    const note =
+      mode === 'custom'
+        ? t('appSettings.summaryRules', { n: s?.rules.length ?? 0 }, s?.rules.length ?? 0)
+        : mode === def
+          ? t('appSettings.default', { label: t(`appSettings.modes.${mode}`) })
+          : t(`appSettings.modes.${mode}`)
+    return { key: p.key, label: localText(p.title), description: localText(p.description), note, to: { query: { policy: p.key } } }
+  }),
+)
+const choiceStatus = ref<Record<string, { status?: SelectProps['status']; text?: string }>>({})
+async function setChoice(key: string, value: string) {
+  choiceStatus.value[key] = { status: 'loading', text: t('settings.saving') }
+  try {
+    await api.setAppChoice(orgId, appId, key, value)
+    settings.value!.choices[key] = value
+    choiceStatus.value[key] = { status: 'success', text: t('common.saved') }
+  } catch (e) {
+    choiceStatus.value[key] = { status: 'error', text: t('settings.couldntSave') }
+    notify({ type: 'error', title: t('appSettings.couldntSave'), description: message(e) })
+  }
+}
 
 // ── Overview ─────────────────────────────────────────────────────────────────
 
@@ -146,9 +203,9 @@ async function changeDefault(value: string) {
 const options = ref<AppRuleOptions>()
 const optionsError = ref<string>()
 watch(
-  tab,
+  () => [tab.value, openPolicy.value] as const,
   async (v) => {
-    if (v !== 'access' || options.value) return
+    if ((v[0] !== 'access' && !v[1]) || options.value) return
     try {
       options.value = await api.appRuleOptions(orgId, appId)
     } catch (e) {
@@ -174,7 +231,7 @@ const details = computed(() => {
     if (a.oidc) {
       return [
         { label: t('ownApp.details.clientId'), value: a.oidc.clientId, copyable: true },
-        { label: t('ownApp.details.clientSecret'), value: a.oidc.type === 'web' ? t('ownApp.details.shownOnce') : t('ownApp.details.pkce') },
+        { label: t('ownApp.details.clientSecret'), value: secretText(a.oidc.type, a.oidc.hasSecret) },
         { label: t('ownApp.details.issuer'), value: a.oidc.issuer, copyable: true },
         { label: t('ownApp.details.discoveryUrl'), value: a.oidc.discoveryUrl, copyable: true },
         { label: t('ownApp.details.scopes'), value: a.oidc.scopes.join(' ') },
@@ -194,13 +251,24 @@ const details = computed(() => {
   if (!k) return []
   return [
     { label: t('ownApp.details.clientId'), value: k.id, copyable: true },
-    { label: t('ownApp.details.clientSecret'), value: k.type === 'web' ? t('ownApp.details.shownOnce') : t('ownApp.details.pkce') },
+    { label: t('ownApp.details.clientSecret'), value: secretText(k.type, k.hasSecret) },
     { label: t('ownApp.details.issuer'), value: k.issuer, copyable: true },
     { label: t('ownApp.details.discoveryUrl'), value: k.discoveryUrl, copyable: true },
     { label: t('ownApp.details.scopes'), value: k.scopes.join(' ') },
   ]
 })
-const hasSecret = computed(() => (own.value ? own.value.oidc?.type === 'web' : keston.value?.type === 'web'))
+/**
+ * Every OpenID Connect app can have a secret, like a Discord app's: web apps
+ * sign in with it; a single-page or mobile app signs in with PKCE, and its
+ * server uses the secret to talk to Keston ID (e.g. to send its settings).
+ */
+function secretText(type: string, has: boolean) {
+  if (type === 'web') return t('ownApp.details.shownOnce')
+  return has ? t('ownApp.details.serverSecret') : t('ownApp.details.noSecret')
+}
+const canHaveSecret = computed(() => (own.value ? !!own.value.oidc : !!keston.value))
+const isWeb = computed(() => (own.value ? own.value.oidc?.type === 'web' : keston.value?.type === 'web'))
+const secretSet = computed(() => (own.value ? !!own.value.oidc?.hasSecret : !!keston.value?.hasSecret))
 
 async function copy(text: string, what: string) {
   try {
@@ -299,13 +367,20 @@ async function setRetired(retire: boolean) {
     </PageSection>
     <template v-else>
       <PageSection padding="sm" width="narrow" as="div">
-        <PageHeader :breadcrumb="trail" :link-component="RouterLink" :title="app.name" :description="t('apps.publishedBy', { publisher: app.publisher })">
-          <template #badge>
+        <PageHeader
+          :breadcrumb="trail"
+          :link-component="RouterLink"
+          :title="openPolicy ? localText(openPolicy.title) : app.name"
+          :description="openPolicy ? localText(openPolicy.description) : t('apps.publishedBy', { publisher: app.publisher })"
+        >
+          <!-- The app's icon, as tall as the title and description. -->
+          <template v-if="!openPolicy && app.logoUrl" #leading><img :src="app.logoUrl" alt="" class="rounded-xl" /></template>
+          <template v-if="!openPolicy" #badge>
             <Badge v-if="app.retired" color="red">{{ t('apps.retiredBadge') }}</Badge>
             <Badge v-else-if="app.kestonWide && app.managedBy === 'deployment'" color="basic">{{ t('apps.managedByDeployment') }}</Badge>
             <Badge v-else color="basic">{{ typeLabel }}</Badge>
           </template>
-          <template v-if="own" #actions>
+          <template v-if="own && !openPolicy" #actions>
             <Button variant="danger" @click="deleting = true">
               <template #leading><Trash2 /></template>
               {{ t('common.delete') }}
@@ -332,7 +407,19 @@ async function setRetired(retire: boolean) {
         </Card>
       </PageSection>
 
-      <PageSection padding="sm" width="narrow" as="div">
+      <!-- One of the app's policies, on its own page. -->
+      <PageSection v-if="openPolicy || policyMissing" padding="sm" width="narrow" as="div">
+        <Card v-if="policyMissing">
+          <EmptyState :icon="TriangleAlert" :title="t('appSettings.couldntLoad')" :description="t('appSettings.notFound', { app: app.name })" />
+        </Card>
+        <Card v-else-if="optionsError">
+          <EmptyState :icon="TriangleAlert" :title="t('apps.rules.couldntLoad')" :description="optionsError" />
+        </Card>
+        <div v-else-if="!options" class="flex justify-center py-6"><Spinner :label="t('common.loading')" /></div>
+        <AppPolicySettings v-else :org-id="orgId" :app-id="appId" :policy="openPolicy!" :settings="settings!" :options="options" />
+      </PageSection>
+
+      <PageSection v-else padding="sm" width="narrow" as="div">
         <Tabs v-model="tab" :tabs="tabs" :label="t('apps.tabs.label')">
           <template #overview>
             <div class="flex flex-col gap-6">
@@ -374,8 +461,39 @@ async function setRetired(retire: boolean) {
 
           <template v-if="hasSettings" #settings>
             <div class="flex flex-col gap-6">
+              <!-- What the app declares itself. -->
+              <Card v-if="settingsError">
+                <EmptyState :icon="TriangleAlert" :title="t('appSettings.couldntLoad')" :description="settingsError" />
+              </Card>
+              <template v-else-if="hasDeclared">
+                <Card
+                  v-if="declared!.policies.length"
+                  :title="t('appSettings.policiesTitle')"
+                  :description="t('appSettings.policiesDescription', { app: app.name })"
+                  padding="none"
+                >
+                  <ActionList inset :items="policyItems" :label="t('appSettings.policiesLabel', { app: app.name })" :link-component="RouterLink" />
+                </Card>
+                <Card v-if="declared!.choices.length" :title="t('appSettings.choicesTitle')">
+                  <SettingsRow v-for="c in declared!.choices" :key="c.key" :label="localText(c.title)" :description="localText(c.description)">
+                    <Select
+                      :model-value="settings!.choices[c.key] ?? c.default"
+                      :label="localText(c.title)"
+                      hide-label
+                      :options="c.options.map((o) => ({ value: o.value, label: o.value === c.default ? t('appSettings.default', { label: localText(o.label) }) : localText(o.label) }))"
+                      :status="choiceStatus[c.key]?.status"
+                      :status-text="choiceStatus[c.key]?.text"
+                      @update:model-value="setChoice(c.key, String($event))"
+                    />
+                  </SettingsRow>
+                </Card>
+                <Card :title="t('appSettings.fromApp', { app: app.name })">
+                  <p class="text-sm text-ink/65">{{ t('appSettings.fromAppDescription', { app: app.name }) }}</p>
+                </Card>
+              </template>
+
               <Card v-if="keston" :title="t('apps.settings.kestonTitle')" :description="t('apps.settings.kestonDescription')" />
-              <Card :title="t('ownApp.ssoTitle')" :description="t('ownApp.ssoDescription', { name: app.name })">
+              <Card v-if="own || keston" :title="t('ownApp.ssoTitle')" :description="t('ownApp.ssoDescription', { name: app.name })">
                 <SummaryList :items="details">
                   <template #action="{ item }">
                     <Button v-if="item.copyable" size="sm" variant="ghost" @click="copy(String(item.value), item.label)">
@@ -384,19 +502,19 @@ async function setRetired(retire: boolean) {
                     </Button>
                   </template>
                 </SummaryList>
-                <template v-if="own?.saml || hasSecret" #footer>
+                <template v-if="own?.saml || canHaveSecret" #footer>
                   <Button v-if="own?.saml" @click="downloadCertificate">
                     <template #leading><Download /></template>
                     {{ t('ownApp.downloadCertificate') }}
                   </Button>
                   <Button v-else @click="rotating = true">
                     <template #leading><KeyRound /></template>
-                    {{ t('ownApp.newSecret') }}
+                    {{ secretSet || isWeb ? t('ownApp.newSecret') : t('ownApp.makeSecret') }}
                   </Button>
                 </template>
               </Card>
 
-              <Card :title="t('settings.title')">
+              <Card v-if="own || keston" :title="t('settings.title')">
                 <OwnAppForm v-if="own" :protocol="own.protocol" :app="own" :submit-label="t('ownApp.saveChanges')" :save="saveOwn" />
                 <KestonAppForm v-else-if="keston" :app="keston" :submit-label="t('ownApp.saveChanges')" :save="saveKeston" />
               </Card>
@@ -419,9 +537,9 @@ async function setRetired(retire: boolean) {
 
     <ConfirmDialog
       v-model:open="rotating"
-      :title="t('ownApp.newSecretQ')"
-      :description="t('ownApp.newSecretDescription')"
-      :confirm-label="t('ownApp.newSecret')"
+      :title="secretSet || isWeb ? t('ownApp.newSecretQ') : t('ownApp.makeSecretQ')"
+      :description="isWeb ? t('ownApp.newSecretDescription') : secretSet ? t('ownApp.newSecretServerDescription') : t('ownApp.makeSecretDescription')"
+      :confirm-label="secretSet || isWeb ? t('ownApp.newSecret') : t('ownApp.makeSecret')"
       :status="rotateStatus"
       :loading-text="t('ownApp.generating')"
       @confirm="newSecret"

@@ -153,11 +153,6 @@
       },
       "moveUp": "Move up",
       "moveDown": "Move down",
-      "turnOff": "Turn off",
-      "turnOn": "Turn on",
-      "turnedOff": "{name} turned off",
-      "turnedOn": "{name} turned on",
-      "turnedOffBadge": "Turned off",
       "required": "Required",
       "notRequired": "Not required",
       "couldntChange": "Couldn’t change the rule",
@@ -170,7 +165,12 @@
       "noneDescription": "Add one to require (or skip) MFA for particular people, apps or places.",
       "deleteTitle": "Delete {name}?",
       "deleteRule": "Delete rule",
-      "deleteDescription": "It stops applying straight away. Anyone it covered is then covered by the rules below it, or Everyone else."
+      "deleteDescription": "It stops applying straight away. Anyone it covered is then covered by the rules below it, or Everyone else.",
+      "enable": "Enable",
+      "disable": "Disable",
+      "enabled": "{name} enabled",
+      "disabled": "{name} disabled",
+      "disabledBadge": "Disabled"
     },
     "rule": {
       "requireLabel": "Require MFA",
@@ -806,7 +806,9 @@
       "startUrl": "Start sign-in from Keston",
       "startUrlDescription": "IdP-initiated sign-in: a link straight to the app.",
       "nameId": "NameID",
-      "attributes": "Attributes"
+      "attributes": "Attributes",
+      "serverSecret": "Set: for the app’s server (signing in doesn’t use it)",
+      "noSecret": "None: signs in with PKCE. Generate one for the app’s server."
     },
     "copied": "{what} copied",
     "couldntCopy": "Couldn’t copy it",
@@ -830,7 +832,11 @@
     "deleteApp": "Delete app",
     "deleteDescription": "Your users can no longer sign in to it, and its access settings are removed. This can’t be undone.",
     "description": "Description",
-    "descriptionHelper": "What the app is for, shown on its page."
+    "descriptionHelper": "What the app is for, shown on its page.",
+    "newSecretServerDescription": "The current secret stops working straight away. Signing in carries on as before, but the app’s server can’t reach Keston ID until you give it the new one.",
+    "makeSecret": "Generate a secret",
+    "makeSecretQ": "Generate a secret?",
+    "makeSecretDescription": "For the app’s own server, to send Keston ID its settings and use other app features. Signing in doesn’t change: it carries on with PKCE."
   },
   "settings": {
     "title": "Settings",
@@ -1187,11 +1193,6 @@
       },
       "moveUp": "Move up",
       "moveDown": "Move down",
-      "turnOff": "Turn off",
-      "turnOn": "Turn on",
-      "turnedOff": "{name} turned off",
-      "turnedOn": "{name} turned on",
-      "turnedOffBadge": "Turned off",
       "couldntChange": "Couldn’t change the rule",
       "couldntMove": "Couldn’t move the rule",
       "couldntDelete": "Couldn’t delete the rule",
@@ -1202,7 +1203,12 @@
       "noneDescription": "Add one to enable, disable or force this app for particular people or places.",
       "deleteTitle": "Delete {name}?",
       "deleteRule": "Delete rule",
-      "deleteDescription": "It stops applying straight away. Anyone it covered is then covered by the rules below it, or the default."
+      "deleteDescription": "It stops applying straight away. Anyone it covered is then covered by the rules below it, or the default.",
+      "enable": "Enable",
+      "disable": "Disable",
+      "enabled": "{name} enabled",
+      "disabled": "{name} disabled",
+      "disabledBadge": "Disabled"
     },
     "rule": {
       "alreadyListed": "{value} is already in the list",
@@ -2154,5 +2160,40 @@
     "disableDescription": "They can’t sign in to any Keston app until it’s enabled again.",
     "enable": "Enable account",
     "enabling": "Enabling"
+  },
+  "appSettings": {
+    "policiesTitle": "Policies",
+    "policiesDescription": "Who can do what in {app}.",
+    "policiesLabel": "{app} policies",
+    "choicesTitle": "Settings",
+    "fromApp": "These settings come from {app}",
+    "fromAppDescription": "{app} decides what can be set here. Anything you haven’t changed uses its default. Personal accounts always use the defaults. Changes apply within a few minutes.",
+    "none": "No settings",
+    "noneDescription": "{app} hasn’t told Keston ID about any settings.",
+    "couldntLoad": "Couldn’t load the settings",
+    "notFound": "{app} doesn’t have this setting any more.",
+    "default": "{label} (Default)",
+    "modes": {
+      "nobody": "No one",
+      "everyone": "Everyone",
+      "custom": "Custom policies"
+    },
+    "summaryRules": "Custom policies · {n} rule | Custom policies · {n} rules",
+    "appliesSoon": "Applies within a few minutes.",
+    "couldntSave": "Couldn’t save the setting",
+    "rulesTitle": "Rules",
+    "rulesDescription": "Checked in order: the first that matches someone decides.",
+    "rulesCaption": "Rules for {policy}",
+    "columns": {
+      "rule": "Rule",
+      "appliesTo": "Applies to",
+      "then": "Then"
+    },
+    "noRules": "No rules yet",
+    "noRulesDescription": "Add one to decide for some people.",
+    "everyoneElse": "Everyone else",
+    "everyoneElseDescription": "Anyone no rule matches.",
+    "ruleDescription": "{policy}. Leave a field empty to match anyone.",
+    "then": "Then"
   }
 }
