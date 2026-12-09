@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Activity, AppWindow, BellRing, Globe, CreditCard, Gauge, House, Inbox, KeyRound, LifeBuoy, ListChecks, Megaphone, ScrollText, Settings, ShieldCheck, UserRound, Users, UsersRound } from '@lucide/vue'
+import { Activity, AppWindow, BellRing, Globe, CreditCard, Gauge, House, Inbox, KeyRound, LifeBuoy, ListChecks, Megaphone, ScrollText, Settings, ShieldCheck, Smartphone, UserRound, Users, UsersRound } from '@lucide/vue'
 import {
   Alert,
   AppShell,
@@ -16,7 +16,9 @@ import {
 } from '@thekestongroup/ui'
 import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
+import InstallApp from '../components/InstallApp.vue'
 import PromptsPopup from '../components/PromptsPopup.vue'
+import { installed, offerInstall } from '../lib/install'
 import {
   ApiError,
   api,
@@ -187,6 +189,8 @@ watch(
   { immediate: true },
 )
 
+const installing = ref(false)
+
 const nav = computed<SidebarSection[]>(() => {
   const sections: SidebarSection[] = []
   const active = (to: string, exact = true) => (exact ? route.path === to : route.path.startsWith(to))
@@ -259,6 +263,8 @@ const nav = computed<SidebarSection[]>(() => {
       ...(me.value?.platformAdmin
         ? [{ label: t('nav.personalAccounts'), icon: UserRound, to: '/personal-accounts', active: active('/personal-accounts') }]
         : []),
+      // On a phone: how to put it on the home screen.
+      ...(offerInstall && !installed.value ? [{ label: t('install.useAsApp'), icon: Smartphone, onSelect: () => (installing.value = true) }] : []),
     ],
   })
   return sections
@@ -353,4 +359,5 @@ function accountSettings() {
       @answered="answered"
     />
   </AppShell>
+  <InstallApp v-if="offerInstall" v-model:open="installing" />
 </template>

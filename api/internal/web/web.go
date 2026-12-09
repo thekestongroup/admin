@@ -46,6 +46,18 @@ func Handler(dir, idURL string) http.Handler {
 			h.Set("Cache-Control", "no-store")
 			_, _ = w.Write(config)
 			return
+		case p == "/sw.js" || p == "/manifest.webmanifest":
+			// The installed app's worker and description: always checked,
+			// so a new version is found (the worker keeps the app's files).
+			if p == "/manifest.webmanifest" {
+				h.Set("Content-Type", "application/manifest+json")
+			}
+			h.Set("Cache-Control", "no-cache")
+			if serveFile(w, r, filepath.Join(dir, filepath.FromSlash(p))) {
+				return
+			}
+			http.NotFound(w, r)
+			return
 		case strings.HasPrefix(p, "/assets/"):
 			// Hashed file names: safe to cache for a year. One from an older
 			// version is gone: say so (404), rather than sending index.html,
@@ -77,7 +89,7 @@ func csp(idURL string) string {
 		id = u.Scheme + "://" + u.Host
 	}
 	return "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob: " + id + "; " +
-		"font-src 'self'; connect-src 'self' " + id + "; manifest-src 'self'; form-action 'self'; " +
+		"font-src 'self'; connect-src 'self' " + id + "; manifest-src 'self'; worker-src 'self'; form-action 'self'; " +
 		"base-uri 'none'; object-src 'none'; frame-ancestors 'none'; report-uri /csp-report"
 }
 
