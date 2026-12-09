@@ -88,7 +88,9 @@ func csp(idURL string) string {
 	if u, err := url.Parse(idURL); err == nil && u.Scheme != "" && u.Host != "" {
 		id = u.Scheme + "://" + u.Host
 	}
-	return "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob: " + id + "; " +
+	// Images from any https address: apps' logos (an organisation's own apps
+	// can have theirs anywhere), as Keston ID's pages allow.
+	return "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob: https:; " +
 		"font-src 'self'; connect-src 'self' " + id + "; manifest-src 'self'; worker-src 'self'; form-action 'self'; " +
 		"base-uri 'none'; object-src 'none'; frame-ancestors 'none'; report-uri /csp-report"
 }
