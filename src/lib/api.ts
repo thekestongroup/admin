@@ -314,6 +314,59 @@ export interface AppRule {
   ipRanges: string[]
 }
 
+// ── App settings ────────────────────────────────────────────────────────────
+// Each app declares its own settings to Keston ID (with its client ID and
+// secret), so Keston Admin draws them without knowing the app. Text comes in
+// the app's languages: see localText in lib/appSettings.ts.
+
+/** Text by language code ("en-GB", "es"…). */
+export type LocalText = Record<string, string>
+
+export interface AppChoiceDecl {
+  key: string
+  title: LocalText
+  description?: LocalText
+  options: { value: string; label: LocalText }[]
+  default: string
+}
+
+export interface AppPolicyDecl {
+  key: string
+  title: LocalText
+  description?: LocalText
+  /** "Who can edit their messages". */
+  question: LocalText
+  /** What a rule decides: "Can edit" / "Can't edit". */
+  allowLabel: LocalText
+  denyLabel: LocalText
+  /** Allowed by default (everyone), or not (nobody). */
+  default: boolean
+  /** Choices that go with it. */
+  choices?: AppChoiceDecl[]
+}
+
+export type AppPolicyModeName = 'nobody' | 'everyone' | 'custom'
+
+export interface AppSettingRule {
+  id: string
+  name: string
+  enabled: boolean
+  allow: boolean
+  users: string[]
+  groups: string[]
+  ipRanges: string[]
+}
+
+export interface AppSettingsState {
+  /** What the app declares; null if it hasn't sent anything yet. */
+  declared: { policies: AppPolicyDecl[]; choices: AppChoiceDecl[] } | null
+  updatedAt: string | null
+  /** Per declared policy: mode '' when not set (the app's default). */
+  policies: Record<string, { mode: AppPolicyModeName | ''; everyoneElse: boolean; rules: AppSettingRule[] }>
+  /** Choices the organisation has set (others: the app's default). */
+  choices: Record<string, string>
+}
+
 /** What an app rule can be about: the organisation's users and groups. */
 export interface AppRuleOptions {
   users: { id: string; name: string; extra?: string }[]
@@ -833,6 +886,7 @@ export async function request<T>(method: string, path: string, body?: unknown | 
 }
 
 const org = (id: string) => `/organisations/${encodeURIComponent(id)}`
+const appSettings = (orgId: string, appId: string) => `${org(orgId)}/apps/${encodeURIComponent(appId)}/settings`
 
 type NewOrganisation = {
   name: string
@@ -989,6 +1043,23 @@ export const api = {
   /** Every rule of the app, in the order they're tried. */
   orderAppRules: (orgId: string, appId: string, ids: string[]) =>
     request<AppRule[]>('PUT', `${org(orgId)}/apps/${encodeURIComponent(appId)}/rules/order`, { ids }),
+
+  /** What an app declares, and how the organisation set it. */
+  appSettings: (orgId: string, appId: string) =>
+    request<AppSettingsState>('GET', `${org(orgId)}/apps/${encodeURIComponent(appId)}/settings`),
+  setAppPolicyMode: (orgId: string, appId: string, key: string, mode: AppPolicyModeName, everyoneElse: boolean) =>
+    request<void>('PUT', `${appSettings(orgId, appId)}/policies/${encodeURIComponent(key)}`, { mode, everyoneElse }),
+  saveAppSettingRule: (orgId: string, appId: string, key: string, rule: Omit<AppSettingRule, 'id'> & { id?: string }) =>
+    rule.id
+      ? request<AppSettingRule>('PUT', `${appSettings(orgId, appId)}/policies/${encodeURIComponent(key)}/rules/${rule.id}`, rule)
+      : request<AppSettingRule>('POST', `${appSettings(orgId, appId)}/policies/${encodeURIComponent(key)}/rules`, rule),
+  deleteAppSettingRule: (orgId: string, appId: string, key: string, id: string) =>
+    request<void>('DELETE', `${appSettings(orgId, appId)}/policies/${encodeURIComponent(key)}/rules/${id}`),
+  /** Every rule of the policy, in the order they're tried. */
+  orderAppSettingRules: (orgId: string, appId: string, key: string, ids: string[]) =>
+    request<AppSettingRule[]>('PUT', `${appSettings(orgId, appId)}/policies/${encodeURIComponent(key)}/rules/order`, { ids }),
+  setAppChoice: (orgId: string, appId: string, key: string, value: string) =>
+    request<void>('PUT', `${appSettings(orgId, appId)}/choices/${encodeURIComponent(key)}`, { value }),
 
   /** The groups, filtered and sorted by Keston ID (see GroupListQuery). */
   groups: (orgId: string, query: GroupListQuery = {}) => request<Group[]>('GET', `${org(orgId)}/groups${queryString(query)}`),

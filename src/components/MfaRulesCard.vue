@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowDown, ArrowUp, Pencil, Plus, Power, PowerOff, Trash2 } from '@lucide/vue'
+import { ArrowDown, ArrowUp, Pencil, Plus, ToggleLeft, ToggleRight, Trash2 } from '@lucide/vue'
 import {
   Badge,
   Button,
@@ -9,6 +9,7 @@ import {
   EmptyState,
   Menu,
   type MenuItem,
+  moveItem,
   Spinner,
   Table,
   type TableColumn,
@@ -24,7 +25,8 @@ const { t } = useI18n()
 /**
  * MFA custom rules: tried from the top; the first turned-on rule whose
  * conditions all match decides whether MFA is required. Rules can be
- * changed, moved, turned off and deleted from each row's menu.
+ * dragged into order, or changed, moved, disabled and deleted from each
+ * row's menu.
  */
 const props = defineProps<{ orgId: string; options: MfaRuleOptions }>()
 const { notify } = useNotifications()
@@ -61,15 +63,15 @@ const columns = computed<TableColumn<MfaRule>[]>(() => [
   { key: 'actions', label: t('common.actions'), hideLabel: true, align: 'end' },
 ])
 
-function menu(r: MfaRule, i: number): MenuItem[] {
+function menu(r: MfaRule, i: number, moveTo: (to: number) => void): MenuItem[] {
   const last = (rules.value?.length ?? 0) - 1
   return [
     { label: t('common.change'), icon: Pencil, onSelect: () => edit(r) },
-    { label: t('mfa.rules.moveUp'), icon: ArrowUp, disabled: i === 0, onSelect: () => move(i, -1) },
-    { label: t('mfa.rules.moveDown'), icon: ArrowDown, disabled: i === last, onSelect: () => move(i, 1) },
+    { label: t('mfa.rules.moveUp'), icon: ArrowUp, disabled: i === 0, onSelect: () => moveTo(i - 1) },
+    { label: t('mfa.rules.moveDown'), icon: ArrowDown, disabled: i === last, onSelect: () => moveTo(i + 1) },
     r.enabled
-      ? { label: t('mfa.rules.turnOff'), icon: PowerOff, onSelect: () => toggle(r) }
-      : { label: t('mfa.rules.turnOn'), icon: Power, onSelect: () => toggle(r) },
+      ? { label: t('mfa.rules.disable'), icon: ToggleLeft, onSelect: () => toggle(r) }
+      : { label: t('mfa.rules.enable'), icon: ToggleRight, onSelect: () => toggle(r) },
     { label: t('common.delete'), icon: Trash2, onSelect: () => (deleting.value = r) },
   ]
 }
@@ -86,18 +88,22 @@ async function toggle(r: MfaRule) {
   try {
     await api.saveMfaRule(props.orgId, { ...r, enabled: !r.enabled })
     await load()
-    notify({ type: 'success', title: r.enabled ? t('mfa.rules.turnedOff', { name: r.name }) : t('mfa.rules.turnedOn', { name: r.name }) })
+    notify({ type: 'success', title: r.enabled ? t('mfa.rules.disabled', { name: r.name }) : t('mfa.rules.enabled', { name: r.name }) })
   } catch (e) {
     notify({ type: 'error', title: t('mfa.rules.couldntChange'), description: message(e) })
   }
 }
 
-async function move(i: number, by: number) {
-  const ids = rules.value!.map((r) => r.id)
-  ;[ids[i], ids[i + by]] = [ids[i + by]!, ids[i]!]
+/** Dragged, or Move up / Move down: shown straight away, then saved. */
+async function reorder(from: number, to: number) {
+  const before = rules.value!
+  const moved = moveItem(before, from, to)
+  rules.value = moved
+  const ids = moved.map((r) => r.id)
   try {
     rules.value = await api.orderMfaRules(props.orgId, ids)
   } catch (e) {
+    rules.value = before
     notify({ type: 'error', title: t('mfa.rules.couldntMove'), description: message(e) })
   }
 }
@@ -136,17 +142,17 @@ async function remove() {
     </template>
     <EmptyState v-if="error" size="sm" :title="t('mfa.rules.couldntLoad')" :description="error" />
     <div v-else-if="!rules" class="flex justify-center py-6"><Spinner :label="t('common.loading')" /></div>
-    <Table v-else inset :columns="columns" :rows="rules" row-key="id" :caption="t('mfa.rules.caption')">
-      <template #cell-name="{ row, index }">
-        <span class="text-ink/65">{{ index + 1 }}.</span> {{ row.name }}
-        <Badge v-if="!row.enabled" size="sm" class="ml-1">{{ t('mfa.rules.turnedOffBadge') }}</Badge>
+    <Table v-else inset reorderable :columns="columns" :rows="rules" row-key="id" :caption="t('mfa.rules.caption')" @reorder="reorder">
+      <template #cell-name="{ row }">
+        {{ row.name }}
+        <Badge v-if="!row.enabled" size="sm" class="ml-1">{{ t('mfa.rules.disabledBadge') }}</Badge>
       </template>
       <template #cell-applies="{ row }">{{ appliesTo(row) }}</template>
       <template #cell-require="{ row }">
         <Badge size="sm" :color="row.require ? 'green' : 'basic'">{{ row.require ? t('mfa.rules.required') : t('mfa.rules.notRequired') }}</Badge>
       </template>
-      <template #cell-actions="{ row, index }">
-        <Menu :items="menu(row, index)" :label="t('common.actionsFor', { name: row.name })" size="sm" />
+      <template #cell-actions="{ row, index, move }">
+        <Menu :items="menu(row, index, move)" :label="t('common.actionsFor', { name: row.name })" size="sm" />
       </template>
       <template #empty>
         <EmptyState size="sm" :title="t('mfa.rules.none')" :description="t('mfa.rules.noneDescription')" class="p-0" />
