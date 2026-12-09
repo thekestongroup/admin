@@ -2195,5 +2195,33 @@
     "everyoneElseDescription": "Anyone no rule matches.",
     "ruleDescription": "{policy}. Leave a field empty to match anyone.",
     "then": "Then"
+  },
+  "install": {
+    "useAsApp": "Use as an app",
+    "title": "Use Keston Admin as an app",
+    "description": "Put it on your home screen. It opens full screen, straight away, and works well even on a slow connection.",
+    "installNow": "Install",
+    "orByHand": "Or do it yourself:",
+    "ios": {
+      "share": "Tap Share",
+      "shareDescription": "The square with an arrow pointing up. In Safari it's at the bottom of the screen, or under ••• on newer iPhones.",
+      "add": "Tap Add to Home Screen",
+      "addDescription": "Scroll down the list to find it. If you see Open as Web App, leave it on.",
+      "done": "Tap Add",
+      "doneDescription": "Keston Admin is now on your home screen. Open it from there."
+    },
+    "android": {
+      "menu": "Tap the menu",
+      "menuDescription": "The ⋮ at the top right in Chrome, or ≡ at the bottom in Samsung Internet.",
+      "add": "Tap Install app or Add to Home screen",
+      "addDescription": "In Samsung Internet, tap Add page to, then Home screen.",
+      "done": "Tap Install",
+      "doneDescription": "Keston Admin is now on your home screen. Open it from there."
+    }
+  },
+  "pwa": {
+    "updateReady": "A new version of Keston Admin is ready",
+    "updateDescription": "It's already downloaded. Switching takes a moment.",
+    "update": "Switch now"
   }
 }

@@ -1,3 +1,4 @@
+import { installed } from './install'
 import { UserManager, WebStorageStateStore, type User } from 'oidc-client-ts'
 import { runtimeConfig } from './config'
 
@@ -31,7 +32,10 @@ export const userManager = new UserManager({
   loadUserInfo: false,
   monitorSession: false,
   automaticSilentRenew: true,
-  userStore: new WebStorageStateStore({ store: window.sessionStorage }),
+  // This tab only, in a browser. The installed app (on someone's own phone)
+  // keeps it when it's closed, so it opens signed in without a trip to
+  // Keston ID (which a slow connection would make long).
+  userStore: new WebStorageStateStore({ store: installed.value ? window.localStorage : window.sessionStorage }),
 })
 
 /** The signed-in user, if their token is still good (renewed if it's run out). */
