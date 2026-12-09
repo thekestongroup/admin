@@ -1,5 +1,5 @@
 import { t } from '../i18n'
-import { currentUser, signIn } from './auth'
+import { currentUser, renew, signIn } from './auth'
 import { runtimeConfig } from './config'
 
 /**
@@ -863,21 +863,28 @@ export async function request<T>(method: string, path: string, body?: unknown | 
     await signIn()
     throw new ApiError(401, 'signed_out', t('errors.signingIn'))
   }
-  let res: Response
-  try {
-    res = await fetch(`${API}${path}`, {
-      method,
-      headers: {
-        Authorization: `Bearer ${user.access_token}`,
-        ...(body === undefined ? {} : { 'Content-Type': body instanceof Blob ? body.type : 'application/json' }),
-      },
-      body: body === undefined ? undefined : body instanceof Blob ? body : JSON.stringify(body),
-    })
-  } catch {
-    throw new ApiError(0, 'network', "Couldn't reach Keston ID. Check your connection and try again.")
+  const send = async (bearer: string) => {
+    try {
+      return await fetch(`${API}${path}`, {
+        method,
+        headers: {
+          Authorization: `Bearer ${bearer}`,
+          ...(body === undefined ? {} : { 'Content-Type': body instanceof Blob ? body.type : 'application/json' }),
+        },
+        body: body === undefined ? undefined : body instanceof Blob ? body : JSON.stringify(body),
+      })
+    } catch {
+      throw new ApiError(0, 'network', "Couldn't reach Keston ID. Check your connection and try again.")
+    }
   }
-  // Token expired or revoked: sign in again (quick while Keston ID still
-  // has a session), then come back here.
+  let res = await send(user.access_token)
+  // The token ran out on the way: renew it quietly and try once more.
+  if (res.status === 401) {
+    const fresh = await renew()
+    if (fresh) res = await send(fresh.access_token)
+  }
+  // Still no (revoked, or signed out elsewhere): sign in again, then come
+  // back here.
   if (res.status === 401) {
     await signIn()
     throw new ApiError(401, 'signed_out', t('errors.signingInAgain'))
