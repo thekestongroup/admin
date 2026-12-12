@@ -106,3 +106,42 @@ func TestCSPReportEndpoint(t *testing.T) {
 		t.Errorf("status = %d, want 204", rec.Code)
 	}
 }
+
+type lockingRecorder struct {
+	*httptest.ResponseRecorder
+	locked bool
+	snap   http.Header
+}
+
+func (l *lockingRecorder) WriteHeader(code int) {
+	if !l.locked {
+		l.snap = l.ResponseRecorder.Header().Clone()
+		l.locked = true
+	}
+	l.ResponseRecorder.WriteHeader(code)
+}
+
+func (l *lockingRecorder) Write(b []byte) (int, error) {
+	if !l.locked {
+		l.WriteHeader(http.StatusOK)
+	}
+	return l.ResponseRecorder.Write(b)
+}
+
+func TestAssetsImmutableBeforeWriteHeaderAnd304(t *testing.T) {
+	h := site(t)
+	rec := &lockingRecorder{ResponseRecorder: httptest.NewRecorder()}
+	h.ServeHTTP(rec, httptest.NewRequest("GET", "/assets/app-abc.js", nil))
+	if rec.Code != 200 || !strings.Contains(rec.snap.Get("Cache-Control"), "immutable") {
+		t.Fatalf("Cache-Control at WriteHeader = %q, status = %d", rec.snap.Get("Cache-Control"), rec.Code)
+	}
+
+	req := httptest.NewRequest("GET", "/assets/app-abc.js", nil)
+	req.Header.Set("Accept-Encoding", "gzip")
+	req.Header.Set("If-Modified-Since", rec.Header().Get("Last-Modified"))
+	rec304 := &lockingRecorder{ResponseRecorder: httptest.NewRecorder()}
+	h.ServeHTTP(rec304, req)
+	if rec304.Code != http.StatusNotModified || rec304.Body.Len() != 0 || rec304.snap.Get("Content-Encoding") != "" {
+		t.Fatalf("304 broken: code=%d body=%d enc=%q", rec304.Code, rec304.Body.Len(), rec304.snap.Get("Content-Encoding"))
+	}
+}

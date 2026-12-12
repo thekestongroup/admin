@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { AppWindow, Copy, ImageUp, KeyRound, Pencil, Plus, RectangleEllipsis, ShieldOff, Ticket, Trash2, TriangleAlert, UserRound } from '@lucide/vue'
+import { AppWindow, Copy, ImageUp, KeyRound, LogOut, Pencil, Plus, RectangleEllipsis, ShieldOff, Ticket, Trash2, TriangleAlert, UserRound } from '@lucide/vue'
 import {
   Avatar,
   Badge,
@@ -315,6 +315,8 @@ const toolbar = computed<PageHeaderAction[]>(() => {
     )
   if (can('users.access_pass') && u.status === 'active')
     out.push({ label: t('signInCard.issue'), icon: Ticket, onSelect: () => onAccountTab(() => signInCard.value?.startIssue()) })
+  if (!isMe.value && can('users.status'))
+    out.push({ label: t('userDetail.signOutEverywhere'), icon: LogOut, onSelect: () => onAccountTab(() => (confirmSignOut.value = true)) })
   return out
 })
 const confirmMfaOff = ref(false)
@@ -358,6 +360,25 @@ async function toggle() {
     notify({ type: 'error', title: t('users.couldntChange'), description: message(e) })
   } finally {
     toggling.value = false
+  }
+}
+
+const confirmSignOut = ref(false)
+const signingOut = ref<ButtonStatus>('idle')
+async function signOutEverywhere() {
+  signingOut.value = 'loading'
+  try {
+    await api.signOutUser(orgId, userId)
+    confirmSignOut.value = false
+    notify({
+      type: 'success',
+      title: t('userDetail.signedOut'),
+      description: t('userDetail.signedOutDescription', { name: user.value!.name }),
+    })
+  } catch (e) {
+    notify({ type: 'error', title: t('userDetail.couldntSignOut'), description: message(e) })
+  } finally {
+    signingOut.value = 'idle'
   }
 }
 
@@ -521,9 +542,13 @@ const resetUnsaved = useUnsaved(resetting, () => [newPassword.value, resetAuto.v
                 </Card>
 
                 <Card v-if="!isMe && can('users.status')" :title="t('userDetail.access')" :description="user.status === 'active' ? t('userDetail.disablingSignsOut') : t('userDetail.cantSignIn')">
-                  <div>
+                  <div class="flex flex-wrap gap-2">
                     <Button :variant="user.status === 'active' ? 'danger' : 'primary'" :status="toggling ? 'loading' : 'idle'" @click="toggle">
                       {{ user.status === 'active' ? t('userDetail.disableUser') : t('userDetail.enableUser') }}
+                    </Button>
+                    <Button :status="signingOut" @click="confirmSignOut = true">
+                      <template #leading><LogOut /></template>
+                      {{ t('userDetail.signOutEverywhere') }}
                     </Button>
                   </div>
                 </Card>
@@ -592,6 +617,17 @@ const resetUnsaved = useUnsaved(resetting, () => [newPassword.value, resetAuto.v
     </Slideover>
 
     <RemovePasskeysSlideover v-if="user" v-model:open="removingPasskeys" :org-id="orgId" :user="user" @removed="merge" />
+
+    <ConfirmDialog
+      v-model:open="confirmSignOut"
+      :title="user ? t('userDetail.signOutNamed', { name: user.name }) : t('userDetail.signOutEverywhere')"
+      :description="t('userDetail.signOutDescription')"
+      :confirm-label="t('userDetail.signOutEverywhere')"
+      danger
+      :status="signingOut"
+      :loading-text="t('userDetail.signingOut')"
+      @confirm="signOutEverywhere"
+    />
 
     <ConfirmDialog
       v-model:open="confirmMfaOff"

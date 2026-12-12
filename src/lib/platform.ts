@@ -7,12 +7,15 @@ import { api, type Health, type Messages } from './api'
  */
 export const health = ref<Health>()
 export const messages = ref<Messages>()
+export const activeMessageOrgId = ref<string>()
 
 export async function loadHealth() {
   health.value = await api.health().catch(() => health.value)
 }
-export async function loadMessages() {
-  messages.value = await api.messages().catch(() => messages.value)
+export async function loadMessages(orgId?: string) {
+  if (orgId !== undefined) activeMessageOrgId.value = orgId
+  const target = orgId ?? activeMessageOrgId.value
+  messages.value = await api.messages(target).catch(() => messages.value)
 }
 
 /** Open incidents, for the banner and the dashboard. */

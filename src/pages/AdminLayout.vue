@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Activity, AppWindow, BellRing, Globe, CreditCard, Gauge, House, Inbox, KeyRound, LifeBuoy, ListChecks, Megaphone, ScrollText, Settings, ShieldCheck, Smartphone, UserRound, Users, UsersRound } from '@lucide/vue'
+import { Activity, AppWindow, BellRing, Globe, CreditCard, Gauge, House, Inbox, KeyRound, LifeBuoy, ListChecks, Lock, Megaphone, Palette, ScrollText, Settings, ShieldCheck, Smartphone, UserRound, Users, UsersRound } from '@lucide/vue'
 import {
   Alert,
   AppShell,
@@ -150,14 +150,14 @@ onMounted(async () => {
       me.value = undefined
       return
     }
-    await Promise.all([loadNotifications(), loadHealth(), loadMessages(), loadLauncher()])
+    await Promise.all([loadNotifications(), loadHealth(), loadMessages(orgId.value), loadLauncher()])
     timer = setInterval(() => {
       loadNotifications()
       loadPrompts()
       if (orgId.value && pendingRequests.value >= 0 && org.value?.permissions?.some((p) => p === 'apps.manage' || p === 'users.licences'))
         refreshRequestCount(orgId.value)
       loadHealth()
-      loadMessages()
+      loadMessages(orgId.value)
     }, 60_000)
   } catch (e) {
     if (!(e instanceof ApiError && e.code === 'signed_out')) error.value = e instanceof Error ? e.message : String(e)
@@ -185,6 +185,7 @@ watch(
     org.value = id ? await api.organisation(id).catch(() => undefined) : undefined
     pendingRequests.value = 0
     if (id && (org.value?.permissions?.includes('apps.manage') || org.value?.permissions?.includes('users.licences'))) refreshRequestCount(id)
+    if (me.value) void loadMessages(id)
   },
   { immediate: true },
 )
@@ -222,6 +223,7 @@ const nav = computed<SidebarSection[]>(() => {
           { label: t('nav.securityOverview'), icon: Gauge, to: `${base}/security/overview`, active: active(`${base}/security/overview`) },
           { label: t('nav.securityAlerts'), icon: BellRing, to: `${base}/security/alerts`, active: active(`${base}/security/alerts`) },
           { label: t('nav.mfaSettings'), icon: ShieldCheck, to: `${base}/security/mfa`, active: active(`${base}/security/mfa`) },
+          { label: t('nav.conditionalAccess'), icon: Lock, to: `${base}/security/conditional-access`, active: active(`${base}/security/conditional-access`) },
           { label: t('nav.guestSettings'), icon: Users, to: `${base}/security/guests`, active: active(`${base}/security/guests`) },
         ],
       })
@@ -234,6 +236,7 @@ const nav = computed<SidebarSection[]>(() => {
         children: [
           { label: t('nav.settingsGeneral'), icon: Settings, to: `${base}/settings`, active: active(`${base}/settings`) },
           { label: t('nav.userAttributes'), icon: ListChecks, to: `${base}/settings/user-attributes`, active: active(`${base}/settings/user-attributes`) },
+          { label: t('nav.branding'), icon: Palette, to: `${base}/settings/branding`, active: active(`${base}/settings/branding`) },
         ],
       })
     if (can('reports.view')) items.push({ label: t('nav.logs'), icon: ScrollText, to: `${base}/logs`, active: active(`${base}/logs`) })

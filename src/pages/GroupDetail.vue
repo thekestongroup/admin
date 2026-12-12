@@ -37,6 +37,10 @@ const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
 const group = ref<Group>()
 const members = ref<User[]>([])
+const inheritedMembers = ref<User[]>([])
+const childGroups = ref<Group[]>([])
+const parentGroups = ref<Group[]>([])
+const allGroups = ref<Group[]>([])
 const everyone = ref<User[]>([])
 const error = ref<string>()
 const catalog = ref<Permission[]>([])
@@ -48,14 +52,25 @@ async function load() {
   const res = await api.group(orgId, groupId)
   group.value = res.group
   members.value = res.members
+  inheritedMembers.value = res.inheritedMembers ?? []
+  childGroups.value = res.childGroups ?? []
+  parentGroups.value = res.parentGroups ?? []
   chosen.value = [...res.group.permissions]
+  chosenScope.value = [...(res.group.scopeGroupIds ?? [])]
 }
 
 onMounted(async () => {
   try {
-    const [, users, perms, o] = await Promise.all([load(), api.users(orgId), api.permissions(), api.organisation(orgId)])
+    const [, users, perms, o, groupsList] = await Promise.all([
+      load(),
+      api.users(orgId),
+      api.permissions(),
+      api.organisation(orgId),
+      api.groups(orgId).catch(() => []),
+    ])
     loadLicences()
     everyone.value = users.filter((u) => !u.support)
+    allGroups.value = groupsList
     catalog.value = perms
     mine.value = o.permissions ?? []
   } catch (e) {
@@ -208,6 +223,59 @@ async function deleteGroup() {
   }
 }
 
+// Nested groups.
+const childChoice = ref<string>()
+const addingChild = ref(false)
+const removingChild = ref<string>()
+const childOptions = computed(() =>
+  allGroups.value
+    .filter((g) => g.id !== groupId && !childGroups.value.some((c) => c.id === g.id))
+    .map((g) => ({ label: g.name, value: g.id })),
+)
+async function addChild() {
+  if (!childChoice.value) return
+  addingChild.value = true
+  try {
+    await api.addChildGroup(orgId, groupId, childChoice.value)
+    childChoice.value = undefined
+    await load()
+    loadLicences()
+  } catch (e) {
+    notify({ type: 'error', title: t('groupDetail.couldntAddChild'), description: message(e) })
+  } finally {
+    addingChild.value = false
+  }
+}
+async function removeChild(child: Group) {
+  removingChild.value = child.id
+  try {
+    await api.removeChildGroup(orgId, groupId, child.id)
+    await load()
+    loadLicences()
+  } catch (e) {
+    notify({ type: 'error', title: t('groupDetail.couldntRemoveChild'), description: message(e) })
+  } finally {
+    removingChild.value = undefined
+  }
+}
+
+// Group-scoped admin targets.
+const chosenScope = ref<string[]>([])
+const scopeStatus = ref<ButtonStatus>('idle')
+const scopeOptions = computed(() => allGroups.value.map((g) => ({ label: g.name, value: g.id })))
+const scopeChanged = computed(() => chosenScope.value.toSorted().join() !== (group.value?.scopeGroupIds ?? []).toSorted().join())
+async function saveScope() {
+  scopeStatus.value = 'loading'
+  try {
+    group.value = await api.setGroupScope(orgId, groupId, chosenScope.value)
+    chosenScope.value = [...(group.value.scopeGroupIds ?? [])]
+    scopeStatus.value = 'success'
+  } catch (e) {
+    scopeStatus.value = 'idle'
+    notify({ type: 'error', title: t('groupDetail.couldntSaveScope'), description: message(e) })
+  }
+}
+
 // Closing with changes asks first.
 const unsaved = useUnsaved(renaming, () => newName.value)
 </script>
@@ -267,6 +335,47 @@ const unsaved = useUnsaved(renaming, () => newName.value)
                 </Button>
               </li>
             </ul>
+            <div v-if="inheritedMembers.length" class="flex flex-col gap-2 border-t border-ink/10 pt-4">
+              <p class="text-xs font-bold uppercase tracking-wide text-ink/65">{{ t('groupDetail.inheritedMembers') }}</p>
+              <ul class="flex flex-col divide-y divide-ink/10">
+                <li v-for="m in inheritedMembers" :key="m.id" class="flex items-center gap-3 py-2 first:pt-0 last:pb-0">
+                  <Avatar :user="{ name: m.name, avatar: m.avatar }" size="sm" decorative />
+                  <span class="flex min-w-0 flex-1 flex-col">
+                    <span class="truncate text-sm font-bold">{{ m.name }}</span>
+                    <span class="truncate text-xs text-ink/65">{{ m.email }}</span>
+                  </span>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </Card>
+      </PageSection>
+
+      <PageSection padding="sm" width="wide" as="div">
+        <Card :title="t('groupDetail.nestedTitle')" :description="t('groupDetail.nestedDescription')">
+          <div class="flex flex-col gap-4">
+            <div v-if="canChangeMembers && childOptions.length" class="flex items-start gap-2">
+              <Select v-model="childChoice" :label="t('groupDetail.addNested')" :options="childOptions" :placeholder="t('groupDetail.chooseGroup')" class="flex-1" />
+              <Button class="mt-6.5 shrink-0" :disabled="!childChoice" :status="addingChild ? 'loading' : 'idle'" :loading-text="t('addUser.adding')" @click="addChild">
+                <template #leading><Plus /></template>
+                {{ t('common.add') }}
+              </Button>
+            </div>
+            <p v-if="!childGroups.length" class="text-sm text-ink/65">{{ t('groupDetail.noNested') }}</p>
+            <ul v-else class="flex flex-col divide-y divide-ink/10">
+              <li v-for="c in childGroups" :key="c.id" class="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
+                <Link :as="RouterLink" :to="`/organisations/${orgId}/groups/${c.id}`" class="min-w-0 flex-1 truncate text-sm font-bold">{{ c.name }}</Link>
+                <Button v-if="canChangeMembers" size="sm" variant="ghost" :status="removingChild === c.id ? 'loading' : 'idle'" @click="removeChild(c)">
+                  {{ t('common.remove') }}<span class="sr-only"> {{ c.name }}</span>
+                </Button>
+              </li>
+            </ul>
+            <div v-if="parentGroups.length" class="flex flex-col gap-1 border-t border-ink/10 pt-3">
+              <p class="text-xs font-bold uppercase tracking-wide text-ink/65">{{ t('groupDetail.parentGroups') }}</p>
+              <div class="flex flex-wrap gap-2 text-sm">
+                <Link v-for="p in parentGroups" :key="p.id" :as="RouterLink" :to="`/organisations/${orgId}/groups/${p.id}`">{{ p.name }}</Link>
+              </div>
+            </div>
           </div>
         </Card>
       </PageSection>
@@ -333,6 +442,35 @@ const unsaved = useUnsaved(renaming, () => newName.value)
               @click="savePermissions"
             >
               {{ t('groupDetail.savePermissions') }}
+            </Button>
+          </template>
+        </Card>
+      </PageSection>
+
+      <PageSection v-if="group.permissions.length" padding="sm" width="wide" as="div">
+        <Card :title="t('groupDetail.scopeTitle')" :description="t('groupDetail.scopeDescription')">
+          <div class="flex flex-col gap-3">
+            <Select
+              v-model="chosenScope"
+              :label="t('groupDetail.scopeGroupsLabel')"
+              :placeholder="t('groupDetail.scopeWholeOrg')"
+              :helper="t('groupDetail.scopeHelper')"
+              :options="scopeOptions"
+              :disabled="!canAssign"
+              multiple
+              searchable
+            />
+          </div>
+          <template v-if="canAssign" #footer>
+            <Button
+              variant="primary"
+              v-model:status="scopeStatus"
+              :disabled="!scopeChanged && scopeStatus === 'idle'"
+              :loading-text="t('common.saving')"
+              :success-text="t('common.saved')"
+              @click="saveScope"
+            >
+              {{ t('groupDetail.saveScope') }}
             </Button>
           </template>
         </Card>
