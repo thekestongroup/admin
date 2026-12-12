@@ -22,7 +22,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ApiError, api, type KestonMessage, type MessageCategory, type Organisation } from '../lib/api'
 import { renderMarkdown } from '../lib/markdown'
-import { loadMessages, messages } from '../lib/platform'
+import { activeMessageOrgId, loadMessages, messages } from '../lib/platform'
 import { useUnsaved } from '../lib/unsaved'
 
 const { t } = useI18n()
@@ -67,7 +67,7 @@ const tabs = computed(() => [
 
 async function setState(m: KestonMessage, action: 'read' | 'unread' | 'archive' | 'unarchive') {
   try {
-    await api.setMessageState(m.id, action)
+    await api.setMessageState(m.id, action, activeMessageOrgId.value)
     await loadMessages()
   } catch (e) {
     notify({ type: 'error', title: t('messages.couldntUpdate'), description: message(e) })

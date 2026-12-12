@@ -59,6 +59,8 @@
     "securityAlerts": "Alerts",
     "settingsGeneral": "General",
     "userAttributes": "User attributes",
+    "branding": "Branding",
+    "conditionalAccess": "Conditional Access",
     "personalAccounts": "Personal accounts"
   },
   "titles": {
@@ -91,6 +93,8 @@
     "securityOverview": "Security Overview",
     "securityAlerts": "Security alerts",
     "userAttributes": "User attributes",
+    "branding": "Branding profiles",
+    "conditionalAccess": "Conditional Access",
     "personalAccounts": "Personal accounts"
   },
   "mfa": {
@@ -538,6 +542,7 @@
         "enabled": "Account enabled",
         "mfa_disabled": "MFA turned off",
         "passkeys_removed": "Passkeys removed",
+        "signed_out": "Signed out everywhere",
         "password_change_required": "Password change at next sign-in",
         "access_pass_issued": "Access pass issued",
         "access_pass_revoked": "Access pass revoked",
@@ -552,6 +557,9 @@
         "deleted": "Group deleted",
         "member_added": "Added to a group",
         "member_removed": "Removed from a group",
+        "child_added": "Nested group added",
+        "child_removed": "Nested group removed",
+        "scope_changed": "Admin scope changed",
         "permissions_changed": "Group permissions changed",
         "licences_changed": "Group licences changed"
       },
@@ -560,6 +568,15 @@
         "verified": "Organisation verified",
         "licences_changed": "Licence allocation changed",
         "deleted_now": "Organisation deleted immediately"
+      },
+      "saml_certificate": {
+        "rotated": "SAML signing certificate rotated"
+      },
+      "conditional_access": {
+        "changed": "Conditional Access policy changed"
+      },
+      "branding": {
+        "changed": "Branding profile changed"
       },
       "platform_settings": {
         "changed": "Platform settings changed"
@@ -681,7 +698,8 @@
       "wrong_access_pass": "Wrong or expired access pass",
       "app_disabled": "App turned off for them",
       "no_licence": "No licence for the app",
-      "organisation_unverified": "Organisation not verified yet"
+      "organisation_unverified": "Organisation not verified yet",
+      "conditional_access": "Blocked by Conditional Access"
     },
     "device": "{browser} on {os}",
     "title": "Logs",
@@ -723,7 +741,11 @@
     "signedIn": "Signed in",
     "noSignIns": "No sign-ins yet",
     "noSignInsDescription": "Every sign-in to Keston ID and its apps shows here.",
-    "showOlder": "Show older"
+    "showOlder": "Show older",
+    "export": "Export",
+    "exportCsv": "Export as CSV",
+    "exportJson": "Export as JSON",
+    "exportFailed": "Couldn’t export logs"
   },
   "usernames": {
     "enter": "Enter a formula, e.g. {'{first}.{last}'}",
@@ -1035,7 +1057,23 @@
     "deleteTitle": "Delete {name}?",
     "deleteGroupQ": "Delete group?",
     "deleteDescription": "Its users keep their accounts. App access set for this group stops applying, so they get the default.",
-    "deleteGroup": "Delete group"
+    "deleteGroup": "Delete group",
+    "inheritedMembers": "Inherited members (from nested groups)",
+    "nestedTitle": "Nested groups",
+    "nestedDescription": "Members of nested child groups automatically inherit this group’s licences, app rules and admin permissions.",
+    "addNested": "Child group",
+    "chooseGroup": "Choose a group",
+    "noNested": "No nested child groups.",
+    "parentGroups": "Included in parent groups",
+    "couldntAddChild": "Couldn’t add nested group",
+    "couldntRemoveChild": "Couldn’t remove nested group",
+    "scopeTitle": "Group-scoped admin access",
+    "scopeDescription": "Limit admins in this group so they can only view and manage users who belong to selected groups (or leave empty for the whole organisation).",
+    "scopeGroupsLabel": "Scoped target groups",
+    "scopeWholeOrg": "Whole organisation (unscoped)",
+    "scopeHelper": "When any groups are selected, admins in this group only see and manage members of those groups and their nested child groups.",
+    "saveScope": "Save admin scope",
+    "couldntSaveScope": "Couldn’t save admin scope"
   },
   "organisations": {
     "columns": {
@@ -1449,7 +1487,14 @@
     "newPassword": "New password",
     "askChoose": "Required password change",
     "autoDescription": "Creates one that meets your password policy. Shown once after you reset it.",
-    "resetDone": "Give them this password securely. It’s shown only once: once you close this, it’s gone."
+    "resetDone": "Give them this password securely. It’s shown only once: once you close this, it’s gone.",
+    "signOutEverywhere": "Sign out everywhere",
+    "signOutNamed": "Sign {name} out everywhere?",
+    "signOutDescription": "Ends all of their active browser sessions and revokes every OAuth refresh and access token.",
+    "signingOut": "Signing out",
+    "signedOut": "Signed out everywhere",
+    "signedOutDescription": "{name} has been signed out of every session and app.",
+    "couldntSignOut": "Couldn’t sign them out"
   },
   "addUsers": {
     "everyUserNow": "Every user is now on {domain}",
@@ -2213,9 +2258,9 @@
     "android": {
       "menu": "Tap the menu",
       "menuDescription": "The ⋮ at the top right in Chrome, or ≡ at the bottom in Samsung Internet.",
-      "add": "Tap Install app or Add to Home screen",
-      "addDescription": "In Samsung Internet, tap Add page to, then Home screen.",
-      "done": "Tap Install",
+      "add": "Tap Add to Home screen",
+      "addDescription": "In Chrome, choose Install (or Create shortcut if offered). In Samsung Internet, tap Add page to, then Home screen.",
+      "done": "Tap Install or Add",
       "doneDescription": "Keston Admin is now on your home screen. Open it from there."
     }
   },
@@ -2223,5 +2268,64 @@
     "updateReady": "A new version of Keston Admin is ready",
     "updateDescription": "It's already downloaded. Switching takes a moment.",
     "update": "Switch now"
+  },
+  "conditionalAccess": {
+    "title": "Conditional Access",
+    "description": "Ordered policies that enforce passkeys, MFA, re-authentication or blocks by user, group, app and IP.",
+    "policiesTitle": "Policies",
+    "policiesDescription": "Evaluated from top to bottom; the first matching enabled policy applies.",
+    "addPolicy": "Add policy",
+    "editTitle": "Edit policy",
+    "emptyTitle": "No Conditional Access policies yet",
+    "emptyDescription": "Create a policy to enforce passkeys or block sign-ins by network or group.",
+    "couldntLoad": "Couldn’t load Conditional Access policies",
+    "couldntSave": "Couldn’t save policy",
+    "couldntDelete": "Couldn’t delete policy",
+    "nameRequired": "Give the policy a name",
+    "excludeIpsLabel": "Exclude IP addresses or ranges",
+    "excludingIps": "Excluding {names}",
+    "maxSessionLabel": "Maximum session age (minutes)",
+    "maxSessionHelper": "Optional: require fresh sign-in after this many minutes (1–43,200).",
+    "invalidSession": "Enter between 1 and 43,200 minutes",
+    "sessionLimit": "Re-auth every {minutes}m",
+    "deleteTitle": "Delete {name}?",
+    "deleteDescription": "This policy stops applying to future sign-ins.",
+    "columns": {
+      "policy": "Policy",
+      "action": "Action"
+    },
+    "actions": {
+      "allow": "Allow",
+      "require_mfa": "Require MFA",
+      "require_passkey": "Require passkey",
+      "block": "Block access"
+    }
+  },
+  "branding": {
+    "title": "Branding profiles",
+    "description": "Customise Keston ID’s sign-in appearance by verified domain, app or organisation default.",
+    "addProfile": "Add profile",
+    "editTitle": "Edit branding profile",
+    "emptyTitle": "No branding profiles yet",
+    "emptyDescription": "Add a branding profile to show your organisation’s logo, accent colour and support link during sign-in.",
+    "defaultBadge": "Default",
+    "allSignIns": "Fallback for all organisation sign-ins",
+    "appCount": "{count} app | {count} apps",
+    "defaultLabel": "Organisation default",
+    "defaultDescription": "Applies when no app-specific or domain-specific branding profile matches.",
+    "logoUrl": "Logo URL (https)",
+    "accentColor": "Accent colour",
+    "backgroundColor": "Background colour",
+    "signInTitle": "Custom sign-in heading",
+    "signInSubtitle": "Custom sign-in subtitle",
+    "supportUrl": "Support URL (https)",
+    "domains": "Domains",
+    "apps": "Apps",
+    "nameRequired": "Give the branding profile a name",
+    "couldntLoad": "Couldn’t load branding profiles",
+    "couldntSave": "Couldn’t save branding profile",
+    "couldntDelete": "Couldn’t delete branding profile",
+    "deleteTitle": "Delete {name}?",
+    "deleteDescription": "Sign-ins matching this profile will return to default Keston ID branding."
   }
 }

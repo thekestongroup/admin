@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ScrollText, TriangleAlert } from '@lucide/vue'
+import { Download, ScrollText, TriangleAlert } from '@lucide/vue'
 import {
   Badge,
   Button,
@@ -7,6 +7,7 @@ import {
   EmptyState,
   InputDate,
   Link,
+  Menu,
   PageHeader,
   RelativeTime,
   Select,
@@ -14,6 +15,7 @@ import {
   type TableColumn,
   PageSection,
   Tabs,
+  useNotifications,
 } from '@thekestongroup/ui'
 import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
@@ -34,6 +36,7 @@ import {
 import { useI18n } from 'vue-i18n'
 
 const { t, locale } = useI18n()
+const { notify } = useNotifications()
 
 /**
  * Logs: what admins did here (Admin actions) and every sign-in attempt
@@ -200,12 +203,49 @@ const tab = computed({
   get: () => view.value,
   set: (v: string) => void router.push({ query: tabQuery(v) }),
 })
+
+const exporting = ref(false)
+async function exportLogs(format: 'csv' | 'json') {
+  exporting.value = true
+  try {
+    const f = filters.value
+    const opt = (v: string | undefined) => (v === ALL ? undefined : v)
+    const common = { user: f.user.join(',') || undefined, from: f.from, to: f.to }
+    if (view.value === 'actions') {
+      await logsApi.exportAuditLog(orgId, format, { ...common, action: f.action.length ? f.action.join(',') : undefined })
+    } else {
+      await logsApi.exportSignIns(orgId, format, {
+        ...common,
+        result: opt(f.result) as 'success' | 'failure' | undefined,
+        reason: f.reason.join(',') || undefined,
+      })
+    }
+  } catch (e) {
+    notify({ type: 'error', title: t('logs.exportFailed'), description: message(e) })
+  } finally {
+    exporting.value = false
+  }
+}
+
+const exportItems = computed(() => [
+  { label: t('logs.exportCsv'), icon: Download, disabled: exporting.value, onSelect: () => void exportLogs('csv') },
+  { label: t('logs.exportJson'), icon: Download, disabled: exporting.value, onSelect: () => void exportLogs('json') },
+])
 </script>
 
 <template>
   <div>
     <PageSection padding="sm" width="full" as="div">
-      <PageHeader :title="t('logs.title')" :description="t('logs.description')" />
+      <PageHeader :title="t('logs.title')" :description="t('logs.description')">
+        <template #actions>
+          <Menu :items="exportItems" :label="t('logs.export')" :disabled="exporting || loading">
+            <Button :status="exporting ? 'loading' : 'idle'" :loading-text="t('common.loading')">
+              <template #leading><Download /></template>
+              {{ t('logs.export') }}
+            </Button>
+          </Menu>
+        </template>
+      </PageHeader>
     </PageSection>
     <PageSection padding="sm" width="full" as="div">
       <Tabs v-model="tab" :tabs="tabs" :label="t('logs.title')" />

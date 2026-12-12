@@ -129,6 +129,11 @@ export const router = createRouter({
           meta: { title: 'titles.userAttributes' },
         },
         {
+          path: 'organisations/:orgId/settings/branding',
+          component: () => import('./pages/BrandingProfiles.vue'),
+          meta: { title: 'titles.branding' },
+        },
+        {
           path: 'organisations/:orgId/settings/domains',
           component: () => import('./pages/Domains.vue'),
           meta: { title: 'titles.domains' },
@@ -149,6 +154,11 @@ export const router = createRouter({
           path: 'organisations/:orgId/security/mfa',
           component: () => import('./pages/MfaSettings.vue'),
           meta: { title: 'titles.mfaSettings' },
+        },
+        {
+          path: 'organisations/:orgId/security/conditional-access',
+          component: () => import('./pages/ConditionalAccess.vue'),
+          meta: { title: 'titles.conditionalAccess' },
         },
         {
           path: 'organisations/:orgId/security/overview',

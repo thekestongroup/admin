@@ -250,6 +250,39 @@ export interface Group {
   createdAt: string
   /** What its users can do in Keston Admin. */
   permissions: PermissionId[]
+  scopeGroupIds?: string[]
+}
+
+export type ConditionalAccessAction = 'allow' | 'require_mfa' | 'require_passkey' | 'block'
+
+export interface ConditionalAccessPolicy {
+  id: string
+  name: string
+  enabled: boolean
+  action: ConditionalAccessAction
+  users: string[]
+  groups: string[]
+  apps: string[]
+  ipRanges: string[]
+  excludeIpRanges: string[]
+  maxSessionMinutes?: number
+}
+
+export interface BrandingProfile {
+  id: string
+  organisationId: string
+  name: string
+  isDefault: boolean
+  logoUrl: string
+  accentColor: string
+  backgroundColor: string
+  signInTitle: string
+  signInSubtitle: string
+  supportUrl: string
+  domains: string[]
+  clientIds: string[]
+  createdAt: string
+  updatedAt: string
 }
 
 export interface AppRequestPlan {
@@ -892,6 +925,58 @@ export async function request<T>(method: string, path: string, body?: unknown | 
   return parse<T>(res)
 }
 
+function filenameFromDisposition(header: string | null, fallback: string): string {
+  if (!header) return fallback
+  const utf8 = header.match(/filename\*=UTF-8''([^;]+)/i)
+  if (utf8?.[1]) {
+    try {
+      return decodeURIComponent(utf8[1])
+    } catch {
+      return fallback
+    }
+  }
+  const plain = header.match(/filename="([^"]+)"/i) ?? header.match(/filename=([^;]+)/i)
+  return plain?.[1]?.trim() || fallback
+}
+
+export async function download(path: string, fallbackFilename: string): Promise<void> {
+  const user = await currentUser()
+  if (!user) {
+    await signIn()
+    throw new ApiError(401, 'signed_out', t('errors.signingIn'))
+  }
+  const send = async (bearer: string) => {
+    try {
+      return await fetch(`${API}${path}`, { headers: { Authorization: `Bearer ${bearer}` } })
+    } catch {
+      throw new ApiError(0, 'network', "Couldn't reach Keston ID. Check your connection and try again.")
+    }
+  }
+  let res = await send(user.access_token)
+  if (res.status === 401) {
+    const fresh = await renew()
+    if (fresh) res = await send(fresh.access_token)
+  }
+  if (res.status === 401) {
+    await signIn()
+    throw new ApiError(401, 'signed_out', t('errors.signingInAgain'))
+  }
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}))
+    throw new ApiError(res.status, data.error ?? 'error', data.message ?? t('errors.generic'), data.field)
+  }
+  const blob = await res.blob()
+  const filename = filenameFromDisposition(res.headers.get('Content-Disposition'), fallbackFilename)
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = filename
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
 const org = (id: string) => `/organisations/${encodeURIComponent(id)}`
 const appSettings = (orgId: string, appId: string) => `${org(orgId)}/apps/${encodeURIComponent(appId)}/settings`
 
@@ -1074,7 +1159,7 @@ export const api = {
   bulkGroupMembers: (orgId: string, groupIds: string[], add: string[], remove: string[]) =>
     request<GroupBulkResponse>('POST', `${org(orgId)}/groups/bulk/members`, { groupIds, add, remove }),
   group: (orgId: string, groupId: string) =>
-    request<{ group: Group; members: User[] }>('GET', `${org(orgId)}/groups/${groupId}`),
+    request<{ group: Group; members: User[]; inheritedMembers?: User[]; childGroups?: Group[]; parentGroups?: Group[] }>('GET', `${org(orgId)}/groups/${groupId}`),
   createGroup: (orgId: string, name: string) => request<Group>('POST', `${org(orgId)}/groups`, { name }),
   renameGroup: (orgId: string, groupId: string, name: string) =>
     request<void>('PATCH', `${org(orgId)}/groups/${groupId}`, { name }),
@@ -1085,6 +1170,21 @@ export const api = {
     request<Group>('PUT', `${org(orgId)}/groups/${groupId}/permissions`, { permissions }),
   removeMember: (orgId: string, groupId: string, userId: string) =>
     request<void>('DELETE', `${org(orgId)}/groups/${groupId}/members/${userId}`),
+  addChildGroup: (orgId: string, groupId: string, childGroupId: string) =>
+    request<void>('PUT', `${org(orgId)}/groups/${groupId}/children/${childGroupId}`, {}),
+  removeChildGroup: (orgId: string, groupId: string, childGroupId: string) =>
+    request<void>('DELETE', `${org(orgId)}/groups/${groupId}/children/${childGroupId}`),
+  setGroupScope: (orgId: string, groupId: string, groupIds: string[]) =>
+    request<Group>('PUT', `${org(orgId)}/groups/${groupId}/scope`, { groupIds }),
+  brandingProfiles: (orgId: string) => request<BrandingProfile[]>('GET', `${org(orgId)}/branding`),
+  saveBrandingProfile: (
+    orgId: string,
+    profile: Omit<BrandingProfile, 'id' | 'organisationId' | 'createdAt' | 'updatedAt'> & { id?: string },
+  ) =>
+    profile.id
+      ? request<BrandingProfile>('PUT', `${org(orgId)}/branding/${profile.id}`, profile)
+      : request<BrandingProfile>('POST', `${org(orgId)}/branding`, profile),
+  deleteBrandingProfile: (orgId: string, id: string) => request<void>('DELETE', `${org(orgId)}/branding/${id}`),
   settings: (orgId: string) =>
     request<{ profileEditing: ProfileEditing; usernameFormat: string }>('GET', `${org(orgId)}/settings`),
   saveSettings: (orgId: string, profileEditing: ProfileEditing) =>
@@ -1116,10 +1216,10 @@ export const api = {
   scheduleMaintenance: (b: { title: string; description: string; services: ServiceId[]; startsAt: string; endsAt: string }) =>
     request<Maintenance>('POST', '/health/maintenance', b),
   cancelMaintenance: (id: string) => request<void>('DELETE', `/health/maintenance/${id}`),
-  messages: () => request<Messages>('GET', '/messages'),
+  messages: (orgId?: string) => request<Messages>('GET', orgId ? `/messages?organisationId=${encodeURIComponent(orgId)}` : '/messages'),
   allMessages: () => request<KestonMessage[]>('GET', '/messages/all'),
-  setMessageState: (id: string, action: 'read' | 'unread' | 'archive' | 'unarchive') =>
-    request<void>('POST', `/messages/${id}/${action}`, {}),
+  setMessageState: (id: string, action: 'read' | 'unread' | 'archive' | 'unarchive', orgId?: string) =>
+    request<void>('POST', orgId ? `/messages/${id}/${action}?organisationId=${encodeURIComponent(orgId)}` : `/messages/${id}/${action}`, {}),
   postMessage: (b: MessageInput) => request<KestonMessage>('POST', '/messages', b),
   editMessage: (id: string, b: MessageInput) => request<KestonMessage>('PUT', `/messages/${id}`, b),
   deleteMessage: (id: string) => request<void>('DELETE', `/messages/${id}`),
@@ -1202,12 +1302,23 @@ export const api = {
   deleteMfaRule: (orgId: string, id: string) => request<void>('DELETE', `${org(orgId)}/mfa-rules/${id}`),
   /** Every rule's id, in the order they're tried. */
   orderMfaRules: (orgId: string, ids: string[]) => request<MfaRule[]>('PUT', `${org(orgId)}/mfa-rules/order`, { ids }),
+  conditionalAccessPolicies: (orgId: string) => request<ConditionalAccessPolicy[]>('GET', `${org(orgId)}/conditional-access`),
+  conditionalAccessOptions: (orgId: string) => request<MfaRuleOptions>('GET', `${org(orgId)}/conditional-access/options`),
+  saveConditionalAccessPolicy: (orgId: string, policy: Omit<ConditionalAccessPolicy, 'id'> & { id?: string }) =>
+    policy.id
+      ? request<ConditionalAccessPolicy>('PUT', `${org(orgId)}/conditional-access/${policy.id}`, policy)
+      : request<ConditionalAccessPolicy>('POST', `${org(orgId)}/conditional-access`, policy),
+  deleteConditionalAccessPolicy: (orgId: string, id: string) => request<void>('DELETE', `${org(orgId)}/conditional-access/${id}`),
+  orderConditionalAccessPolicies: (orgId: string, ids: string[]) =>
+    request<ConditionalAccessPolicy[]>('PUT', `${org(orgId)}/conditional-access/order`, { ids }),
   /** Turns off a user's MFA, e.g. when they've lost their authenticator. */
   disableMfa: (orgId: string, userId: string) => request<User>('POST', `${org(orgId)}/users/${userId}/mfa/disable`, {}),
   /** Removes all of a user's passkeys and security keys (their authenticator app stays). */
   removePasskeys: (orgId: string, userId: string) => request<User>('DELETE', `${org(orgId)}/users/${userId}/passkeys`, {}),
   setStatus: (orgId: string, userId: string, status: User['status']) =>
     request<void>('POST', `${org(orgId)}/users/${userId}/status`, { status }),
+  signOutUser: (orgId: string, userId: string) =>
+    request<{ ok: boolean }>('POST', `${org(orgId)}/users/${userId}/sign-out`, {}),
   /** Kept 30 days in Deleted users, where they can be restored. */
   deleteUser: (orgId: string, userId: string) => request<void>('DELETE', `${org(orgId)}/users/${userId}`),
   /** One bulk action; groupId for adding to or removing from a group. */
