@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { Activity, AppWindow, BellRing, Globe, CreditCard, Gauge, House, Inbox, KeyRound, LifeBuoy, ListChecks, Lock, Megaphone, Palette, ScrollText, Settings, ShieldCheck, Smartphone, UserRound, Users, UsersRound } from '@lucide/vue'
+import { Activity, AppWindow, BellRing, Globe, CreditCard, Gauge, House, Inbox, KeyRound, LifeBuoy, ListChecks, Lock, Megaphone, Palette, ScrollText, Settings, ShieldCheck, Smartphone, UserRound, Users, UsersRound, WifiOff } from '@lucide/vue'
 import {
   Alert,
   AppShell,
   Button,
   Card,
+  EmptyState,
   NotificationPane,
   Spinner,
   createNotifications,
@@ -67,6 +68,8 @@ async function loadLauncher() {
     .catch(() => undefined)
 }
 const error = ref<string>()
+const offline = ref(false)
+const retry = () => location.reload()
 
 // ── Notifications (support requests, lockout procedure…), from Keston ID ────
 
@@ -160,7 +163,11 @@ onMounted(async () => {
       loadMessages(orgId.value)
     }, 60_000)
   } catch (e) {
-    if (!(e instanceof ApiError && e.code === 'signed_out')) error.value = e instanceof Error ? e.message : String(e)
+    if (!(e instanceof ApiError && e.code === 'signed_out')) {
+      offline.value = e instanceof TypeError || !navigator.onLine
+      error.value = offline.value ? t('layout.offlineDescription') : e instanceof Error ? e.message : String(e)
+      if (offline.value) window.addEventListener('online', () => location.reload(), { once: true })
+    }
   }
 })
 onUnmounted(() => clearInterval(timer))
@@ -300,7 +307,17 @@ function accountSettings() {
 <template>
   <div v-if="error" class="flex min-h-dvh items-center justify-center bg-background p-4">
     <Card class="w-full max-w-100">
-      <div class="flex flex-col gap-4">
+      <EmptyState
+        v-if="offline"
+        :icon="WifiOff"
+        :title="t('layout.offline')"
+        :heading-level="2"
+        :ui="{ icon: 'mb-2 rounded-full bg-ink/5 p-4 [&>svg]:size-10', title: 'text-xl', description: 'text-balance' }"
+      >
+        <template #description><span role="alert">{{ error }}</span></template>
+        <template #actions><Button variant="primary" @click="retry">{{ t('layout.tryAgain') }}</Button></template>
+      </EmptyState>
+      <div v-else class="flex flex-col gap-4">
         <div class="flex flex-col gap-2">
           <h1 class="text-xl font-bold">{{ t('layout.cantUse') }}</h1>
           <p class="text-sm" role="alert">{{ error }}</p>

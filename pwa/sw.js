@@ -3,7 +3,8 @@
 //
 // - The app's own pages and files: from what's kept (nothing to download,
 //   however slow the connection). The app's routes all get index.html.
-// - /config.json: fresh if it can be, otherwise the last one.
+// - /config.json: offline-first (cached copy right away, refreshed in the
+//   background so slow or flaky connections never delay startup).
 // - Everything else (the API, uploaded files, Keston ID): straight to the
 //   network, never kept.
 //
@@ -45,15 +46,21 @@ self.addEventListener('fetch', (event) => {
 
   if (url.pathname === '/config.json') {
     event.respondWith(
-      fetch(req)
-        .then((res) => {
-          if (res.ok) {
-            const copy = res.clone()
-            caches.open(CONFIG).then((c) => c.put('/config.json', copy))
+      caches.open(CONFIG).then((c) =>
+        c.match('/config.json').then((cached) => {
+          const fresh = fetch(req)
+            .then((res) => {
+              if (res.ok) c.put('/config.json', res.clone())
+              return res
+            })
+            .catch(() => cached || Response.error())
+          if (cached) {
+            event.waitUntil(fresh.catch(() => undefined))
+            return cached
           }
-          return res
-        })
-        .catch(() => caches.open(CONFIG).then((c) => c.match('/config.json')).then((r) => r || Response.error())),
+          return fresh
+        }),
+      ),
     )
     return
   }
