@@ -2182,7 +2182,9 @@
       "email": "Email",
       "status": "Status",
       "mfa": "MFA",
-      "created": "Created"
+      "created": "Created",
+      "lastSignIn": "Last sign-in",
+      "regularlyActive": "Regularly active"
     },
     "active": "Active",
     "disabled": "Disabled",
@@ -2207,7 +2209,13 @@
     "disableTitle": "Disable {name}’s account?",
     "disableDescription": "They can’t sign in to any Keston app until it’s enabled again.",
     "enable": "Enable account",
-    "enabling": "Enabling"
+    "enabling": "Enabling",
+    "never": "Never",
+    "regularlyActiveYes": "Yes",
+    "regularlyActiveNo": "No",
+    "activeDays": "Signed in on {n} of the last 30 days | Signed in on {n} of the last 30 days",
+    "lastSignInApp": "{date} · {app}",
+    "kestonId": "Keston ID"
   },
   "appSettings": {
     "policiesTitle": "Policies",
@@ -2330,5 +2338,96 @@
     "couldntDelete": "Couldn’t delete branding profile",
     "deleteTitle": "Delete {name}?",
     "deleteDescription": "Sign-ins matching this profile will return to default Keston ID branding."
+  },
+  "plans": {
+    "title": "Plan",
+    "personalDescription": "What this account is on, and every plan it has had. Only The Keston Group sees this.",
+    "organisationDescription": "What this organisation is on, its app licences, and every plan it has had. Only The Keston Group can change these.",
+    "give": "Give a plan",
+    "couldntLoad": "Couldn't load the plan",
+    "current": "Plan",
+    "how": "How",
+    "byDefault": "Everyone's default",
+    "customLimits": "Custom limits",
+    "licences": "App licences",
+    "assignedOf": "{assigned} of {seats} assigned",
+    "everyone": "Everyone",
+    "people": "{n} person | {n} people",
+    "history": "Plans given",
+    "noGrants": "None yet. They're on the default plan.",
+    "lifetime": "Lifetime",
+    "until": "Until {date}",
+    "endedOn": "Ended {date}",
+    "agreedPrice": "Agreed price {price}",
+    "change": "Change",
+    "end": "End",
+    "ending": "Ending…",
+    "endTitle": "End {plan}?",
+    "endDescription": "It stops now, and they go back to the plan below it. Nothing they've added is removed.",
+    "ended": "Plan ended",
+    "couldntEnd": "Couldn't end the plan",
+    "given": "Plan given",
+    "changed": "Plan changed",
+    "couldntSave": "Couldn't save the plan",
+    "state": {
+      "active": "Active",
+      "starts": "Starts {date}",
+      "ended": "Ended"
+    },
+    "source": {
+      "stripe": "Paid",
+      "promo_code": "Promo code",
+      "promotion": "Promotion",
+      "support": "Given by Keston"
+    },
+    "kind": {
+      "personal": "Personal plan",
+      "organisation": "Organisation plan",
+      "licence": "App licence"
+    },
+    "limit": {
+      "videoMinutes": "video length",
+      "videoBytes": "video size",
+      "videoHeight": "video quality",
+      "attachmentBytes": "file size",
+      "storageBytes": "storage"
+    },
+    "limitUnit": {
+      "videoMinutes": "Video length (minutes)",
+      "videoBytes": "Video size (MB)",
+      "videoHeight": "Video quality (pixels high)",
+      "attachmentBytes": "Images and files (MB)",
+      "storageBytes": "Storage (MB)"
+    },
+    "form": {
+      "giveTitle": "Give a plan",
+      "changeTitle": "Change {plan}",
+      "description": "Recorded now. Nothing changes what they can do until plans are switched on.",
+      "plan": "Plan",
+      "who": "Who gets it",
+      "everyoneHelp": "Everyone in the organisation, now and later.",
+      "someone": "A number of people",
+      "seats": "How many people",
+      "chooseSeats": "Enter how many people.",
+      "starts": "Starts",
+      "now": "Now",
+      "onDate": "On a date",
+      "startDate": "Start date",
+      "ends": "Ends",
+      "lifetime": "Lifetime",
+      "lifetimeHelp": "Never ends unless someone ends it.",
+      "endDate": "End date",
+      "chooseDate": "Choose a date.",
+      "customLimits": "Custom limits",
+      "customLimitsHelp": "Different numbers from the plan's own, just for this.",
+      "agreedPrice": "Agreed price",
+      "agreedPriceHelp": "A price agreed with this customer, instead of the plan's.",
+      "price": "Price",
+      "choosePrice": "Enter the price.",
+      "note": "Note",
+      "noteHelp": "Why. Only The Keston Group sees this.",
+      "saving": "Saving…",
+      "saveChange": "Save"
+    }
   }
 }

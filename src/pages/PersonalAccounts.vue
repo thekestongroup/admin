@@ -15,13 +15,15 @@ import {
   SummaryList,
   Table,
   type TableColumn,
+  RelativeTime,
   formatDate,
   useNotifications,
 } from '@thekestongroup/ui'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
-import { api, type User } from '../lib/api'
+import PlanCard from '../components/PlanCard.vue'
+import { api, type User, type UserActivity } from '../lib/api'
 
 /**
  * Personal accounts (Keston staff): people who signed up themselves, with
@@ -37,6 +39,8 @@ const users = ref<User[]>([])
 const loading = ref(true)
 const loadError = ref<string>()
 const search = ref('')
+// Last sign-in and regularly active (signed in on 8+ of the last 30 days), by user ID.
+const activity = ref<Record<string, UserActivity>>({})
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
@@ -44,7 +48,12 @@ async function load() {
   if (!orgId.value) return
   loading.value = true
   try {
-    users.value = await api.users(orgId.value, search.value.trim() ? { q: search.value.trim() } : {})
+    const [list, act] = await Promise.all([
+      api.users(orgId.value, search.value.trim() ? { q: search.value.trim() } : {}),
+      api.userActivity(orgId.value).catch(() => undefined),
+    ])
+    users.value = list
+    if (act) activity.value = act.users
     loadError.value = undefined
   } catch (e) {
     loadError.value = message(e)
@@ -75,8 +84,11 @@ const columns = computed<TableColumn<User>[]>(() => [
   { key: 'email', label: t('personalAccounts.columns.email') },
   { key: 'status', label: t('personalAccounts.columns.status') },
   { key: 'mfa', label: t('personalAccounts.columns.mfa') },
+  { key: 'lastSignIn', label: t('personalAccounts.columns.lastSignIn'), nowrap: true },
+  { key: 'regularlyActive', label: t('personalAccounts.columns.regularlyActive') },
   { key: 'createdAt', label: t('personalAccounts.columns.created'), nowrap: true },
 ])
+const appName = (a: UserActivity) => a.lastSignInApp || t('personalAccounts.kestonId')
 
 // ── One account ─────────────────────────────────────────────────────────────
 
@@ -108,6 +120,17 @@ const details = computed(() => {
     { label: t('personalAccounts.columns.status'), value: u.status === 'active' ? t('personalAccounts.active') : t('personalAccounts.disabled') },
     { label: t('personalAccounts.columns.mfa'), value: u.mfa ? t('personalAccounts.mfaOn') : t('personalAccounts.mfaOff') },
     { label: t('personalAccounts.columns.created'), value: formatDate(u.createdAt) },
+    {
+      label: t('personalAccounts.columns.lastSignIn'),
+      value: activity.value[u.id]?.lastSignInAt
+        ? t('personalAccounts.lastSignInApp', { date: new Date(activity.value[u.id]!.lastSignInAt!).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }), app: appName(activity.value[u.id]!) })
+        : t('personalAccounts.never'),
+    },
+    {
+      label: t('personalAccounts.columns.regularlyActive'),
+      value: activity.value[u.id]?.regularlyActive ? t('personalAccounts.regularlyActiveYes') : t('personalAccounts.regularlyActiveNo'),
+      description: t('personalAccounts.activeDays', { n: activity.value[u.id]?.activeDays ?? 0 }, activity.value[u.id]?.activeDays ?? 0),
+    },
     { label: t('personalAccounts.accountId'), value: u.id },
   ]
 })
@@ -228,6 +251,14 @@ async function setStatus(status: User['status']) {
             </Badge>
           </template>
           <template #cell-mfa="{ row }">{{ row.mfa ? t('personalAccounts.mfaOn') : t('personalAccounts.mfaOff') }}</template>
+          <template #cell-lastSignIn="{ row }">
+            <RelativeTime v-if="activity[row.id]?.lastSignInAt" :date="activity[row.id]!.lastSignInAt!" />
+            <span v-else class="text-ink/65">{{ t('personalAccounts.never') }}</span>
+          </template>
+          <template #cell-regularlyActive="{ row }">
+            <Badge v-if="activity[row.id]?.regularlyActive" color="green">{{ t('personalAccounts.regularlyActiveYes') }}</Badge>
+            <span v-else class="text-ink/65">{{ t('personalAccounts.regularlyActiveNo') }}</span>
+          </template>
           <template #cell-createdAt="{ row }">{{ formatDate(row.createdAt) }}</template>
           <template #empty>
             <EmptyState
@@ -246,6 +277,8 @@ async function setStatus(status: User['status']) {
       <template #body>
         <div v-if="selected" class="flex flex-col gap-6">
           <SummaryList :items="details" />
+
+          <PlanCard v-if="orgId" :org-id="orgId" :user-id="selected.id" />
 
           <div v-if="newPassword" class="flex flex-col gap-3">
             <SummaryList :items="[{ label: t('personalAccounts.newPassword'), value: newPassword }]" layout="stacked">
