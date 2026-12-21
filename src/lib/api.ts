@@ -890,6 +890,84 @@ async function publicRequest<T>(method: string, path: string, body?: unknown): P
   return parse<T>(res)
 }
 
+// ── Plans (Keston ID adminapi/plans.go) ─────────────────────────────────────
+
+/** Limits apps apply (bytes and minutes); a missing key is no limit. */
+export type PlanLimits = Partial<Record<'videoMinutes' | 'videoBytes' | 'videoHeight' | 'attachmentBytes' | 'storageBytes', number>>
+export const limitKeys = ['videoMinutes', 'videoBytes', 'videoHeight', 'attachmentBytes', 'storageBytes'] as const
+
+export interface Plan {
+  id: string
+  /** personal: a personal account's plan; organisation: an organisation's; licence: a person's app licence there. */
+  kind: 'personal' | 'organisation' | 'licence'
+  name: string
+  rank: number
+  default: boolean
+  features: string[]
+  limits: PlanLimits
+  monthPence: number | null
+  yearPence: number | null
+  retired: boolean
+}
+
+/** One reason someone has a plan. */
+export interface PlanGrant {
+  id: string
+  userId: string | null
+  organisationId: string | null
+  planId: string
+  /** Licences: how many people; null is everyone. */
+  seats: number | null
+  source: 'stripe' | 'promo_code' | 'promotion' | 'support'
+  startsAt: string
+  /** null: lifetime. */
+  endsAt: string | null
+  endedAt: string | null
+  limitsOverride: PlanLimits | null
+  pricePence: number | null
+  /** Support's reason (Keston staff only). */
+  note: string
+  createdAt: string
+  active: boolean
+}
+
+export interface OrganisationPlanInfo {
+  plan: { plan: Plan; grant: PlanGrant | null }
+  licences: { plan: Plan; seats: number | null; assigned: number }[]
+  grants: PlanGrant[]
+}
+
+export interface UserPlanInfo {
+  state: { personal: boolean; plan: Plan | null; grant: PlanGrant | null; limits: PlanLimits; custom: string[] }
+  features: string[]
+  /** Personal accounts. */
+  grants?: PlanGrant[]
+  /** In an organisation: the app licence they're assigned ("" for none). */
+  assignedLicence?: string
+}
+
+/** A plan as Keston staff give or change it. */
+export interface GrantInput {
+  plan?: string
+  userId?: string
+  seats?: number
+  everyone?: boolean
+  startsAt?: string
+  endsAt?: string
+  lifetime?: boolean
+  limits?: PlanLimits
+  pricePence?: number
+  defaultPrice?: boolean
+  note?: string
+}
+
+export interface UserActivity {
+  lastSignInAt: string | null
+  lastSignInApp: string
+  activeDays: number
+  regularlyActive: boolean
+}
+
 export async function request<T>(method: string, path: string, body?: unknown | Blob): Promise<T> {
   const user = await currentUser()
   if (!user) {
@@ -1097,6 +1175,21 @@ export const api = {
     return request<User[]>('GET', `${org(orgId)}/users${queryString(flat)}`)
   },
   user: (orgId: string, userId: string) => request<UserDetail>('GET', `${org(orgId)}/users/${userId}`),
+  /** Every plan (Keston ID: plans.go). */
+  plans: () => request<Plan[]>('GET', '/plans'),
+  organisationPlan: (orgId: string) => request<OrganisationPlanInfo>('GET', `${org(orgId)}/plan`),
+  userPlan: (orgId: string, userId: string) => request<UserPlanInfo>('GET', `${org(orgId)}/users/${userId}/plan`),
+  /** Keston staff: give, change and end plans (custom licensing). */
+  giveGrant: (orgId: string, input: GrantInput) => request<PlanGrant>('POST', `${org(orgId)}/plan-grants`, input),
+  changeGrant: (orgId: string, grantId: string, input: GrantInput) =>
+    request<PlanGrant>('PATCH', `${org(orgId)}/plan-grants/${grantId}`, input),
+  endGrant: (orgId: string, grantId: string) => request<PlanGrant>('POST', `${org(orgId)}/plan-grants/${grantId}/end`, {}),
+  /** A person's app licence in an organisation ("" for none). */
+  setUserLicence: (orgId: string, userId: string, plan: string) =>
+    request<void>('PUT', `${org(orgId)}/users/${userId}/plan-licence`, { plan }),
+  /** Last sign-in and regularly active, by user ID. */
+  userActivity: (orgId: string) =>
+    request<{ regularlyActiveDays: number; users: Record<string, UserActivity> }>('GET', `${org(orgId)}/user-activity`),
   permissions: () => request<Permission[]>('GET', '/permissions'),
   updateUser: (orgId: string, userId: string, changes: { name?: string; username?: string; role?: User['role']; platformAdmin?: boolean }) =>
     request<User>('PATCH', `${org(orgId)}/users/${userId}`, changes),

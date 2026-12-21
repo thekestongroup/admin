@@ -21,6 +21,7 @@ import {
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import OrgDashboard from '../components/OrgDashboard.vue'
+import PlanCard from '../components/PlanCard.vue'
 import { ApiError, api, loadMe, type Me, type Organisation, type Support } from '../lib/api'
 import { I18nT, useI18n } from 'vue-i18n'
 import { useUnsaved } from '../lib/unsaved'
@@ -316,6 +317,11 @@ const askUnsaved = useUnsaved(askOpen, () => reason.value)
             </template>
           </SummaryList>
         </Card>
+      </PageSection>
+
+      <!-- Plan and custom licensing: Keston staff only. -->
+      <PageSection v-if="isStaff && !org.isPlatform" padding="sm" width="wide" as="div">
+        <PlanCard :org-id="orgId" />
       </PageSection>
 
       <PageSection v-if="!org.isPlatform" padding="sm" width="wide" as="div">
